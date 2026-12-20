@@ -6,9 +6,12 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
     environment: str = "development"
 
+    database_url: str = ""
+
     supabase_url: str = ""
     supabase_publishable_key: str = ""
     supabase_service_role_key: str = ""
+    news_refresh_token: str = ""
 
     gemini_api_key: str = ""
     newsmind_api_base_url: str = ""
