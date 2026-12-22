@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -31,90 +30,41 @@ import {
   XAxis,
 } from "recharts";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
-// ---------------------------------------------
-// DASHBOARD DATA
-// ---------------------------------------------
+type DashboardStats = {
+  total_articles: number;
+  unique_sources: number;
+  category_distribution: {
+    category: string;
+    count: number;
+  }[];
+  source_distribution: {
+    source: string;
+    count: number;
+  }[];
+  latest_published_at: string | null;
+  latest_fetched_at: string | null;
+};
 
-const activityData = [
-  { time: "08 AM", value: 32 },
-  { time: "09 AM", value: 48 },
-  { time: "10 AM", value: 39 },
-  { time: "11 AM", value: 67 },
-  { time: "12 PM", value: 52 },
-  { time: "01 PM", value: 83 },
-  { time: "02 PM", value: 61 },
-  { time: "03 PM", value: 96 },
-  { time: "04 PM", value: 73 },
-  { time: "05 PM", value: 108 },
-];
+const STATS_API =
+  "https://nexora-lvnd.onrender.com/api/v1/news/stats";
 
-const topics = [
-  {
-    name: "Artificial Intelligence",
-    category: "TECHNOLOGY",
-    score: 94,
-    change: "+28.4%",
-    color: "cyan",
-  },
-  {
-    name: "Global Economy",
-    category: "FINANCE",
-    score: 82,
-    change: "+16.2%",
-    color: "violet",
-  },
-  {
-    name: "Semiconductor Industry",
-    category: "TECHNOLOGY",
-    score: 76,
-    change: "+12.8%",
-    color: "blue",
-  },
-  {
-    name: "Climate Policy",
-    category: "WORLD",
-    score: 64,
-    change: "+8.6%",
-    color: "green",
-  },
-];
+function formatTimestamp(value: string | null) {
+  if (!value) return "Unavailable";
 
-const events = [
-  {
-    category: "TECHNOLOGY",
-    title: "AI infrastructure investment accelerates globally",
-    description:
-      "Multiple developments around compute capacity and AI infrastructure.",
-    time: "12 min ago",
-    sources: 18,
-    color: "cyan",
-  },
-  {
-    category: "FINANCE",
-    title: "Central bank policy signals attract market attention",
-    description:
-      "Policy developments and their potential economic implications.",
-    time: "34 min ago",
-    sources: 12,
-    color: "violet",
-  },
-  {
-    category: "WORLD",
-    title: "International climate negotiations continue",
-    description:
-      "New diplomatic developments emerge across multiple regions.",
-    time: "1 hr ago",
-    sources: 9,
-    color: "green",
-  },
-];
+  const date = new Date(value);
 
-// ---------------------------------------------
-// SIDEBAR NAVIGATION
-// ---------------------------------------------
+  if (Number.isNaN(date.getTime())) return "Unavailable";
+
+  return date.toLocaleString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
 
 const navigation = [
   {
@@ -164,10 +114,6 @@ const navigation = [
   },
 ];
 
-// ---------------------------------------------
-// MAIN DASHBOARD
-// ---------------------------------------------
-
 export default function Home() {
   const pathname = usePathname();
   const router = useRouter();
@@ -175,19 +121,62 @@ export default function Home() {
   const [query, setQuery] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [statsLoading, setStatsLoading] = useState(true);
+  const [statsError, setStatsError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const fetchStats = async () => {
+      try {
+        setStatsLoading(true);
+        setStatsError("");
+
+        const response = await fetch(STATS_API, {
+          cache: "no-store",
+        });
+
+        if (!response.ok) {
+          throw new Error(`Stats API failed (${response.status})`);
+        }
+
+        const data: DashboardStats = await response.json();
+
+        if (!cancelled) {
+          setStats(data);
+        }
+      } catch (error) {
+        console.error("NEXORA dashboard stats error:", error);
+
+        if (!cancelled) {
+          setStatsError("Unable to load live statistics");
+        }
+      } finally {
+        if (!cancelled) {
+          setStatsLoading(false);
+        }
+      }
+    };
+
+    fetchStats();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const active =
     navigation
       .flatMap((group) => group.items)
       .find((item) => item.href === pathname)?.name ??
     "Command Center";
 
-  // Central navigation function
   const navigateTo = (href: string) => {
     setMobileOpen(false);
     router.push(href);
   };
 
-  // Open research workspace with the entered question
   const startResearch = () => {
     const trimmedQuery = query.trim();
 
@@ -198,9 +187,30 @@ export default function Home() {
     }
   };
 
+  const categoryChartData =
+    stats?.category_distribution?.map((item) => ({
+      category: item.category || "Uncategorized",
+      count: item.count,
+    })) ?? [];
+
+  const topCategories = [...categoryChartData]
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 4);
+
+  const totalArticles = stats?.total_articles ?? 0;
+
+  const getPercentage = (count: number) => {
+    if (!totalArticles) return 0;
+
+    return Math.round((count / totalArticles) * 100);
+  };
+
+  const latestIngestion = formatTimestamp(
+    stats?.latest_fetched_at ?? null
+  );
+
   return (
     <main className="nexora-shell">
-
       {/* SIDEBAR */}
 
       <aside
@@ -215,6 +225,7 @@ export default function Home() {
             <div className="brand-name">
               NEXORA<span>.</span>
             </div>
+
             <div className="brand-subtitle">
               INTELLIGENCE PLATFORM
             </div>
@@ -294,7 +305,6 @@ export default function Home() {
       {/* MAIN CONTENT */}
 
       <section className="main-area">
-
         {/* TOPBAR */}
 
         <header className="topbar">
@@ -342,7 +352,6 @@ export default function Home() {
         {/* DASHBOARD BODY */}
 
         <div className="dashboard-content">
-
           {/* PAGE HEADING */}
 
           <div className="page-heading">
@@ -358,7 +367,7 @@ export default function Home() {
 
               <p>
                 Your global intelligence landscape, organized into
-                actionable signals.
+                actionable insights.
               </p>
             </div>
 
@@ -376,11 +385,20 @@ export default function Home() {
 
           <div className="date-strip">
             <Clock3 size={13} />
-            LIVE MONITORING
+
+            LIVE DATABASE
+
             <span />
-            DEMONSTRATION DATA
+
+            {statsLoading
+              ? "FETCHING STATISTICS"
+              : statsError
+                ? "STATISTICS UNAVAILABLE"
+                : "DATABASE CONNECTED"}
+
             <span />
-            NEXORA PREVIEW
+
+            LAST INGESTION: {latestIngestion}
           </div>
 
           {/* METRICS */}
@@ -389,143 +407,180 @@ export default function Home() {
             <Metric
               icon={<Globe2 />}
               label="Stories Monitored"
-              value="12,840"
-              change="+12.8%"
-              note="vs previous period"
+              value={
+                statsLoading
+                  ? "..."
+                  : stats
+                    ? stats.total_articles.toLocaleString("en-IN")
+                    : "—"
+              }
+              note="Articles in database"
             />
 
             <Metric
               icon={<Layers3 />}
-              label="Active Events"
-              value="284"
-              change="+8.2%"
-              note="vs previous period"
+              label="News Sources"
+              value={
+                statsLoading
+                  ? "..."
+                  : stats
+                    ? stats.unique_sources.toLocaleString("en-IN")
+                    : "—"
+              }
+              note="Unique publishing sources"
             />
 
             <Metric
               icon={<Zap />}
-              label="Emerging Signals"
-              value="36"
-              change="+18.6%"
-              note="vs previous period"
+              label="News Categories"
+              value={
+                statsLoading
+                  ? "..."
+                  : stats
+                    ? stats.category_distribution.length.toString()
+                    : "—"
+              }
+              note="Categories represented"
             />
 
             <Metric
               icon={<ShieldCheck />}
-              label="Evidence Coverage"
-              value="87.4%"
-              change="+4.3%"
-              note="vs previous period"
+              label="Latest Ingestion"
+              value={
+                statsLoading
+                  ? "..."
+                  : stats
+                    ? latestIngestion
+                    : "—"
+              }
+              note="Last database fetch"
+              compact
             />
           </section>
 
           {/* PRIMARY GRID */}
 
           <section className="primary-grid">
-
-            {/* ACTIVITY CHART */}
+            {/* CATEGORY DISTRIBUTION */}
 
             <div className="panel activity-panel">
               <div className="panel-heading">
                 <div>
                   <div className="panel-kicker">
-                    GLOBAL COVERAGE
+                    DATABASE ANALYTICS
                   </div>
-                  <h2>Intelligence Activity</h2>
+
+                  <h2>Article Distribution</h2>
                 </div>
 
-                <button className="period-button">
-                  Last 24 hours
-                  <ChevronDown size={14} />
-                </button>
+                <span className="live-tag">
+                  <i />
+                  LIVE DATA
+                </span>
               </div>
 
               <div className="activity-summary">
-                <strong>2,481</strong>
-
-                <span className="positive">
-                  <ArrowUpRight size={14} />
-                  14.6%
-                </span>
+                <strong>
+                  {statsLoading
+                    ? "..."
+                    : totalArticles.toLocaleString("en-IN")}
+                </strong>
 
                 <span className="muted">
-                  signals processed
+                  total articles indexed
                 </span>
               </div>
 
               <div className="chart-wrap">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={activityData}>
-                    <defs>
-                      <linearGradient
-                        id="activityGradient"
-                        x1="0"
-                        y1="0"
-                        x2="0"
-                        y2="1"
-                      >
-                        <stop
-                          offset="0%"
-                          stopColor="#29d8ed"
-                          stopOpacity={0.27}
-                        />
-                        <stop
-                          offset="100%"
-                          stopColor="#29d8ed"
-                          stopOpacity={0}
-                        />
-                      </linearGradient>
-                    </defs>
+                {statsLoading ? (
+                  <div className="discover-empty">
+                    Loading category analytics...
+                  </div>
+                ) : categoryChartData.length > 0 ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={categoryChartData}>
+                      <defs>
+                        <linearGradient
+                          id="activityGradient"
+                          x1="0"
+                          y1="0"
+                          x2="0"
+                          y2="1"
+                        >
+                          <stop
+                            offset="0%"
+                            stopColor="#29d8ed"
+                            stopOpacity={0.27}
+                          />
 
-                    <XAxis
-                      dataKey="time"
-                      tick={{
-                        fill: "#68778d",
-                        fontSize: 10,
-                      }}
-                      axisLine={false}
-                      tickLine={false}
-                    />
+                          <stop
+                            offset="100%"
+                            stopColor="#29d8ed"
+                            stopOpacity={0}
+                          />
+                        </linearGradient>
+                      </defs>
 
-                    <Tooltip
-                      contentStyle={{
-                        background: "#101b2b",
-                        border: "1px solid #263a51",
-                        borderRadius: 9,
-                        color: "#fff",
-                      }}
-                    />
+                      <XAxis
+                        dataKey="category"
+                        tick={{
+                          fill: "#68778d",
+                          fontSize: 10,
+                        }}
+                        axisLine={false}
+                        tickLine={false}
+                      />
 
-                    <Area
-                      type="monotone"
-                      dataKey="value"
-                      stroke="#35d6e8"
-                      strokeWidth={2}
-                      fill="url(#activityGradient)"
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
+                      <Tooltip
+                        contentStyle={{
+                          background: "#101b2b",
+                          border: "1px solid #263a51",
+                          borderRadius: 9,
+                          color: "#fff",
+                        }}
+                        formatter={(value) => [
+                          value,
+                          "Articles",
+                        ]}
+                      />
+
+                      <Area
+                        type="monotone"
+                        dataKey="count"
+                        stroke="#35d6e8"
+                        strokeWidth={2}
+                        fill="url(#activityGradient)"
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="discover-empty">
+                    {statsError ||
+                      "No category distribution data available yet."}
+                  </div>
+                )}
               </div>
 
               <div className="chart-footer">
                 <span>
                   <i className="legend-dot" />
-                  Intelligence signals
+                  Articles per category
                 </span>
 
-                <span>Illustrative preview</span>
+                <span>Source: NEXORA database</span>
               </div>
             </div>
 
-            {/* EMERGING SIGNALS */}
+            {/* CATEGORY COVERAGE */}
 
             <div className="panel signal-panel">
               <div className="panel-heading">
                 <div>
                   <div className="panel-kicker">
-                    REAL-TIME DISCOVERY
+                    CONTENT DISTRIBUTION
                   </div>
-                  <h2>Emerging Signals</h2>
+
+                  <h2>Category Coverage</h2>
                 </div>
 
                 <span className="live-tag">
@@ -534,50 +589,59 @@ export default function Home() {
                 </span>
               </div>
 
-              <div className="signal-highlight">
-                <div className="signal-icon">
-                  <BrainCircuit size={20} />
+              {statsLoading ? (
+                <div className="discover-empty">
+                  Loading category data...
                 </div>
+              ) : topCategories.length > 0 ? (
+                <>
+                  <div className="signal-highlight">
+                    <div className="signal-icon">
+                      <BrainCircuit size={20} />
+                    </div>
 
-                <div>
-                  <div className="signal-type">
-                    HIGH MOMENTUM TOPIC
+                    <div>
+                      <div className="signal-type">
+                        TOP CATEGORY
+                      </div>
+
+                      <h3>{topCategories[0].category}</h3>
+
+                      <p>
+                        {topCategories[0].count.toLocaleString("en-IN")}{" "}
+                        articles indexed
+                      </p>
+                    </div>
+
+                    <div className="signal-score">
+                      {getPercentage(topCategories[0].count)}
+                      <small>%</small>
+                    </div>
                   </div>
-                  <h3>AI Infrastructure</h3>
-                  <p>Increasing cross-source coverage</p>
+
+                  <div className="signal-list">
+                    {topCategories.slice(1).map((category) => (
+                      <Signal
+                        key={category.category}
+                        label={category.category}
+                        value={category.count.toLocaleString("en-IN")}
+                        width={`${getPercentage(category.count)}%`}
+                      />
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <div className="discover-empty">
+                  {statsError ||
+                    "Category information is not available yet."}
                 </div>
-
-                <div className="signal-score">
-                  94
-                  <small>/100</small>
-                </div>
-              </div>
-
-              <div className="signal-list">
-                <Signal
-                  label="Semiconductor demand"
-                  value="82"
-                  width="82%"
-                />
-
-                <Signal
-                  label="Monetary policy"
-                  value="74"
-                  width="74%"
-                />
-
-                <Signal
-                  label="Climate innovation"
-                  value="68"
-                  width="68%"
-                />
-              </div>
+              )}
 
               <button
                 className="text-action"
                 onClick={() => navigateTo("/trends")}
               >
-                Explore signal intelligence
+                Explore trend analysis
                 <ArrowUpRight size={14} />
               </button>
             </div>
@@ -586,16 +650,16 @@ export default function Home() {
           {/* SECONDARY GRID */}
 
           <section className="secondary-grid">
-
             {/* TRENDING TOPICS */}
 
             <div className="panel topics-panel">
               <div className="panel-heading">
                 <div>
                   <div className="panel-kicker">
-                    TOPIC INTELLIGENCE
+                    DATABASE BREAKDOWN
                   </div>
-                  <h2>Trending Topics</h2>
+
+                  <h2>Top Categories</h2>
                 </div>
 
                 <button
@@ -609,41 +673,70 @@ export default function Home() {
 
               <div className="topic-table">
                 <div className="table-header">
-                  <span>TOPIC</span>
-                  <span>MOMENTUM</span>
-                  <span>CHANGE</span>
+                  <span>CATEGORY</span>
+                  <span>ARTICLES</span>
+                  <span>SHARE</span>
                 </div>
 
-                {topics.map((topic) => (
-                  <div className="topic-row" key={topic.name}>
-                    <div className="topic-name">
-                      <span
-                        className={`topic-dot ${topic.color}`}
-                      />
-
-                      <div>
-                        <strong>{topic.name}</strong>
-                        <small>{topic.category}</small>
-                      </div>
-                    </div>
-
-                    <div className="momentum">
-                      <div>
-                        <i
-                          style={{
-                            width: `${topic.score}%`,
-                          }}
-                        />
-                      </div>
-
-                      <small>{topic.score}</small>
-                    </div>
-
-                    <div className="topic-change">
-                      {topic.change}
-                    </div>
+                {statsLoading ? (
+                  <div className="discover-empty">
+                    Loading category data...
                   </div>
-                ))}
+                ) : topCategories.length > 0 ? (
+                  topCategories.map((category, index) => {
+                    const colors = [
+                      "cyan",
+                      "violet",
+                      "blue",
+                      "green",
+                    ];
+
+                    return (
+                      <div
+                        className="topic-row"
+                        key={category.category}
+                      >
+                        <div className="topic-name">
+                          <span
+                            className={`topic-dot ${
+                              colors[index % colors.length]
+                            }`}
+                          />
+
+                          <div>
+                            <strong>{category.category}</strong>
+                            <small>NEWS CATEGORY</small>
+                          </div>
+                        </div>
+
+                        <div className="momentum">
+                          <div>
+                            <i
+                              style={{
+                                width: `${getPercentage(
+                                  category.count
+                                )}%`,
+                              }}
+                            />
+                          </div>
+
+                          <small>
+                            {category.count.toLocaleString("en-IN")}
+                          </small>
+                        </div>
+
+                        <div className="topic-change">
+                          {getPercentage(category.count)}%
+                        </div>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div className="discover-empty">
+                    {statsError ||
+                      "No category data available yet."}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -712,8 +805,9 @@ export default function Home() {
             <div className="panel-heading">
               <div>
                 <div className="panel-kicker">
-                  DEVELOPMENT TRACKER
+                  INTELLIGENCE DEVELOPMENT
                 </div>
+
                 <h2>Event Intelligence</h2>
               </div>
 
@@ -721,48 +815,25 @@ export default function Home() {
                 className="subtle-action"
                 onClick={() => navigateTo("/events")}
               >
-                Explore all events
+                Explore events
                 <ArrowUpRight size={14} />
               </button>
             </div>
 
             <div className="event-list">
-              {events.map((event) => (
-                <article
-                  className="event-row"
-                  key={event.title}
-                >
-                  <div
-                    className={`event-marker ${event.color}`}
-                  >
-                    <span />
-                  </div>
+              <div className="discover-empty">
+                <div className="signal-icon">
+                  <Layers3 size={20} />
+                </div>
 
-                  <div className="event-copy">
-                    <div className="event-meta">
-                      <span>{event.category}</span>
-                      <i />
-                      {event.time}
-                    </div>
+                <h3>Event clustering is in development</h3>
 
-                    <h3>{event.title}</h3>
-                    <p>{event.description}</p>
-                  </div>
-
-                  <div className="event-sources">
-                    <strong>{event.sources}</strong>
-                    <span>sources</span>
-                  </div>
-
-                  <button
-                    className="event-open"
-                    aria-label="Open event intelligence"
-                    onClick={() => navigateTo("/events")}
-                  >
-                    <ArrowUpRight size={17} />
-                  </button>
-                </article>
-              ))}
+                <p>
+                  NEXORA currently retrieves and indexes news articles.
+                  Cross-source event clustering and timeline generation
+                  will appear here once implemented.
+                </p>
+              </div>
             </div>
           </section>
 
@@ -780,7 +851,7 @@ export default function Home() {
             </div>
 
             <div>
-              PREVIEW ENVIRONMENT · SAMPLE DATA
+              LIVE DATABASE METRICS · EVENT INTELLIGENCE IN DEVELOPMENT
             </div>
           </footer>
         </div>
@@ -797,31 +868,36 @@ function Metric({
   icon,
   label,
   value,
-  change,
   note,
+  compact = false,
 }: {
   icon: ReactNode;
   label: string;
   value: string;
-  change: string;
   note: string;
+  compact?: boolean;
 }) {
   return (
     <div className="metric-card">
       <div className="metric-top">
         <div className="metric-icon">{icon}</div>
-        <span className="metric-period">24H</span>
+
+        <span className="metric-period">LIVE</span>
       </div>
 
       <div className="metric-label">{label}</div>
 
       <div className="metric-bottom">
-        <strong>{value}</strong>
-
-        <span className="metric-change">
-          <ArrowUpRight size={13} />
-          {change}
-        </span>
+        <strong
+          className={compact ? "metric-value-compact" : ""}
+          style={
+            compact
+              ? { fontSize: "15px" }
+              : undefined
+          }
+        >
+          {value}
+        </strong>
       </div>
 
       <div className="metric-note">{note}</div>
