@@ -145,3 +145,20 @@ def test_refresh_without_configuration(client):
     )
 
     assert response.status_code == 503
+def test_news_statistics(client):
+    client.post("/api/v1/news", json=TEST_ARTICLE)
+
+    response = client.get("/api/v1/news/stats")
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["total_articles"] == 1
+    assert data["unique_sources"] == 1
+    assert data["category_distribution"][0]["category"] == "Technology"
+    assert data["category_distribution"][0]["count"] == 1
+    assert data["source_distribution"][0]["source"] == "NEXORA Test"
+    assert data["source_distribution"][0]["count"] == 1
+    assert data["latest_published_at"] is not None
+    assert data["latest_fetched_at"] is not None

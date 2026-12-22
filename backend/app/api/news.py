@@ -18,6 +18,7 @@ from app.services.news_service import (
     create_article,
     get_article_by_id,
     get_articles,
+    get_news_stats,
 )
 
 logger = logging.getLogger(__name__)
@@ -55,6 +56,13 @@ def list_news_articles(
     db: Session = Depends(get_db),
 ):
     return get_articles(db, skip, limit)
+
+
+@router.get("/stats")
+def news_statistics(
+    db: Session = Depends(get_db),
+):
+    return get_news_stats(db)
 
 
 @router.post("/refresh")
