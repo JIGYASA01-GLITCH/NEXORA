@@ -226,9 +226,10 @@ def fetch_feed(source_name, feed_url):
             },
         )
 
-        response.raise_for_status()
 
-        feed = feedparser.parse(response.content)
+# Force UTF-8 decoding for RSS feeds to prevent mojibake.
+        response.encoding = "utf-8"
+        feed = feedparser.parse(response.text)
 
         if feed.bozo and not feed.entries:
             logger.warning("RSS parsing failed for %s", source_name)
