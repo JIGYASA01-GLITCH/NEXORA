@@ -37,3 +37,5 @@ class NewsArticleResponse(BaseModel):
     fetched_at: datetime
     created_at: datetime
     updated_at: datetime
+
+    relevance_score: int = 0

@@ -1,122 +1,127 @@
 
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Search,
   Bookmark,
   BookmarkCheck,
   SlidersHorizontal,
+  ExternalLink,
 } from "lucide-react";
 import { useBookmarks } from "@/context/BookmarkContext";
 
-const categories = [
-  "All Topics",
-  "AI & ML",
-  "Technology",
-  "Business",
-  "Finance",
-  "World",
-];
+type Article = {
+  id: string;
+  title: string;
+  url: string;
+  source_name: string | null;
+  description: string | null;
+  category: string | null;
+  published_at: string | null;
+};
 
-const articles = [
-  {
-    id: 1,
-    category: "AI & ML",
-    title: "The next phase of AI is moving beyond chatbots",
-    description:
-      "AI research is increasingly focused on autonomous systems, reasoning capabilities and agents that can complete multi-step tasks.",
-    source: "NEXORA DEMO",
-    time: "2 hours ago",
-    relevance: 96,
-  },
-  {
-    id: 2,
-    category: "Technology",
-    title: "The global semiconductor race enters a new chapter",
-    description:
-      "Chip manufacturing, advanced computing infrastructure and supply-chain resilience remain central themes in technology.",
-    source: "NEXORA DEMO",
-    time: "4 hours ago",
-    relevance: 91,
-  },
-  {
-    id: 3,
-    category: "Business",
-    title: "How AI adoption is changing enterprise operations",
-    description:
-      "Organizations are exploring automation, intelligent workflows and new approaches to enterprise productivity.",
-    source: "NEXORA DEMO",
-    time: "5 hours ago",
-    relevance: 88,
-  },
-  {
-    id: 4,
-    category: "Finance",
-    title: "Global markets watch changing economic signals",
-    description:
-      "Investors continue to monitor inflation, interest-rate expectations and global economic indicators.",
-    source: "NEXORA DEMO",
-    time: "7 hours ago",
-    relevance: 85,
-  },
-  {
-    id: 5,
-    category: "AI & ML",
-    title: "Open-source models are expanding AI development",
-    description:
-      "Open model ecosystems are creating new opportunities for experimentation, deployment and research.",
-    source: "NEXORA DEMO",
-    time: "9 hours ago",
-    relevance: 83,
-  },
-  {
-    id: 6,
-    category: "World",
-    title: "Technology policy becomes a global priority",
-    description:
-      "Governments are examining digital infrastructure, data governance and the wider impact of emerging technologies.",
-    source: "NEXORA DEMO",
-    time: "12 hours ago",
-    relevance: 79,
-  },
-];
+const API_URL = "https://nexora-lvnd.onrender.com/api/v1/news";
 
 export default function DiscoverPage() {
+  const [articles, setArticles] = useState<Article[]>([]);
   const [category, setCategory] = useState("All Topics");
   const [search, setSearch] = useState("");
-  const [sort, setSort] = useState("relevance");
+  const [sort, setSort] = useState("latest");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const { savedIds, toggleSaved } = useBookmarks();
 
+  const fetchArticles = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const response = await fetch(API_URL, { cache: "no-store" });
+
+      if (!response.ok) {
+        throw new Error(`API request failed (${response.status})`);
+      }
+
+      const payload = await response.json();
+
+      const data = Array.isArray(payload)
+        ? payload
+        : payload.items ?? payload.value ?? [];
+
+      setArticles(data);
+    } catch (err) {
+      console.error("NEXORA news fetch error:", err);
+      setError("Unable to load live news. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchArticles();
+  }, []);
+
+  const categories = useMemo(() => {
+    const available = Array.from(
+      new Set(
+        articles
+          .map((article) => article.category)
+          .filter((item): item is string => Boolean(item))
+      )
+    );
+
+    return ["All Topics", ...available];
+  }, [articles]);
+
   const filteredArticles = useMemo(() => {
     let result = articles.filter((article) => {
+      const articleCategory = article.category || "Uncategorized";
+
       const matchesCategory =
-        category === "All Topics" || article.category === category;
+        category === "All Topics" || articleCategory === category;
 
       const query = search.toLowerCase().trim();
 
       const matchesSearch =
         !query ||
         article.title.toLowerCase().includes(query) ||
-        article.description.toLowerCase().includes(query) ||
-        article.category.toLowerCase().includes(query);
+        (article.description || "").toLowerCase().includes(query) ||
+        articleCategory.toLowerCase().includes(query) ||
+        (article.source_name || "").toLowerCase().includes(query);
 
       return matchesCategory && matchesSearch;
     });
 
-    if (sort === "relevance") {
-      result = [...result].sort(
-        (a, b) => b.relevance - a.relevance
-      );
-    }
+    result = [...result].sort((a, b) => {
+      const dateA = a.published_at
+        ? new Date(a.published_at).getTime()
+        : 0;
 
-    if (sort === "latest") {
-      result = [...result].sort((a, b) => a.id - b.id);
-    }
+      const dateB = b.published_at
+        ? new Date(b.published_at).getTime()
+        : 0;
+
+      return sort === "oldest" ? dateA - dateB : dateB - dateA;
+    });
 
     return result;
-  }, [category, search, sort]);
+  }, [articles, category, search, sort]);
+
+  const formatDate = (date: string | null) => {
+    if (!date) return "Date unavailable";
+
+    const parsed = new Date(date);
+
+    if (Number.isNaN(parsed.getTime())) return "Date unavailable";
+
+    return parsed.toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  };
 
   return (
     <main className="discover-content">
@@ -134,7 +139,7 @@ export default function DiscoverPage() {
         </div>
 
         <div className="discover-count">
-          {filteredArticles.length} STORIES FOUND
+          {loading ? "LOADING STORIES..." : `${filteredArticles.length} STORIES FOUND`}
         </div>
       </section>
 
@@ -155,7 +160,7 @@ export default function DiscoverPage() {
           onClick={() => {
             setCategory("All Topics");
             setSearch("");
-            setSort("relevance");
+            setSort("latest");
           }}
         >
           <SlidersHorizontal
@@ -184,7 +189,7 @@ export default function DiscoverPage() {
         <div className="discover-section-heading">
           <div>
             <div className="discover-section-label">
-              CURATED INTELLIGENCE
+              LIVE NEWS INTELLIGENCE
             </div>
 
             <h2>Explore Stories</h2>
@@ -196,13 +201,29 @@ export default function DiscoverPage() {
             onChange={(event) => setSort(event.target.value)}
             aria-label="Sort stories"
           >
-            <option value="relevance">Most relevant</option>
             <option value="latest">Latest first</option>
+            <option value="oldest">Oldest first</option>
           </select>
         </div>
 
         <div className="discover-grid">
-          {filteredArticles.length > 0 ? (
+          {loading ? (
+            <div className="discover-empty">
+              Loading live intelligence from NEXORA...
+            </div>
+          ) : error ? (
+            <div className="discover-empty">
+              {error}
+              <br />
+              <button
+                className="discover-filter-button"
+                onClick={fetchArticles}
+                style={{ marginTop: 14 }}
+              >
+                Retry
+              </button>
+            </div>
+          ) : filteredArticles.length > 0 ? (
             filteredArticles.map((article) => {
               const isSaved = savedIds.includes(article.id);
 
@@ -210,7 +231,7 @@ export default function DiscoverPage() {
                 <article className="discover-card" key={article.id}>
                   <div className="discover-card-top">
                     <span className="discover-tag">
-                      {article.category}
+                      {article.category || "Uncategorized"}
                     </span>
 
                     <button
@@ -234,19 +255,25 @@ export default function DiscoverPage() {
                   <h3>{article.title}</h3>
 
                   <p className="discover-card-description">
-                    {article.description}
+                    {article.description || "No description available for this story."}
                   </p>
 
                   <div className="discover-card-footer">
                     <span className="discover-source">
-                      {article.source}
+                      {article.source_name || "Unknown source"}
                     </span>
 
-                    <span>{article.time}</span>
+                    <span>{formatDate(article.published_at)}</span>
 
-                    <span className="discover-relevance">
-                      {article.relevance}% match
-                    </span>
+                    <a
+                      href={article.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Read original article"
+                      title="Read original article"
+                    >
+                      <ExternalLink size={15} />
+                    </a>
                   </div>
                 </article>
               );
@@ -260,7 +287,7 @@ export default function DiscoverPage() {
       </section>
 
       <div className="discover-demo-note">
-        NEXORA PREVIEW · ILLUSTRATIVE DATA · NOT LIVE NEWS
+        NEXORA · LIVE RSS NEWS · DATABASE CONNECTED
       </div>
     </main>
   );

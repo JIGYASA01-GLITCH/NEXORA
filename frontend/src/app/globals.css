@@ -1806,3 +1806,24 @@ a {
   .settings-info-grid { grid-template-columns: 1fr 1fr; }
   .intelligence-footer { flex-direction: column; }
 }
+.discover-relevance {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+  font-size: 12px;
+}
+
+.discover-relevance span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #94a3b8;
+}
+
+.discover-relevance strong {
+  color: #67e8f9;
+  font-weight: 600;
+}

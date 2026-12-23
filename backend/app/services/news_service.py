@@ -2,6 +2,7 @@
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.intelligence.ranking import calculate_relevance_score
 from app.models import NewsArticle
 from app.schemas.news_article import NewsArticleCreate
 
@@ -23,15 +24,43 @@ def get_articles(
     db: Session,
     skip: int = 0,
     limit: int = 20,
+    sort: str = "relevance",
 ):
-    statement = (
-        select(NewsArticle)
-        .order_by(NewsArticle.published_at.desc().nullslast())
-        .offset(skip)
-        .limit(limit)
-    )
+    statement = select(NewsArticle)
 
-    return db.scalars(statement).all()
+    articles = db.scalars(statement).all()
+
+    scored_articles = []
+
+    for article in articles:
+        score = calculate_relevance_score(article)
+        article.relevance_score = score
+        scored_articles.append(article)
+
+    if sort == "latest":
+        scored_articles.sort(
+            key=lambda item: item.published_at.timestamp()
+            if item.published_at else 0,
+            reverse=True,
+        )
+
+    elif sort == "oldest":
+        scored_articles.sort(
+            key=lambda item: item.published_at.timestamp()
+            if item.published_at else 0,
+        )
+
+    else:
+        scored_articles.sort(
+            key=lambda item: (
+                item.relevance_score,
+                item.published_at.timestamp()
+                if item.published_at else 0,
+            ),
+            reverse=True,
+        )
+
+    return scored_articles[skip:skip + limit]
 
 
 def get_article_by_id(db: Session, article_id):

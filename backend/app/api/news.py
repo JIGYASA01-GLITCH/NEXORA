@@ -46,6 +46,7 @@ def add_news_article(
         )
 
 
+
 @router.get(
     "",
     response_model=list[NewsArticleResponse],
@@ -53,9 +54,19 @@ def add_news_article(
 def list_news_articles(
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=20, ge=1, le=100),
+    sort: str = Query(
+        default="relevance",
+        pattern="^(relevance|latest|oldest)$",
+    ),
     db: Session = Depends(get_db),
 ):
-    return get_articles(db, skip, limit)
+    return get_articles(
+        db=db,
+        skip=skip,
+        limit=limit,
+        sort=sort,
+    )
+
 
 
 @router.get("/stats")
