@@ -6,7 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-
+from app.services.event_service import get_event_clusters
 from app.core.config import settings
 from app.core.database import get_db
 from app.schemas.news_article import (
@@ -74,7 +74,19 @@ def news_statistics(
     db: Session = Depends(get_db),
 ):
     return get_news_stats(db)
-
+@router.get("/events")
+def list_event_clusters(
+    days: int = Query(default=30, ge=1, le=90),
+    limit: int = Query(default=20, ge=1, le=100),
+    category: str | None = Query(default=None),
+    db: Session = Depends(get_db),
+):
+    return get_event_clusters(
+        db=db,
+        days=days,
+        limit=limit,
+        category=category,
+    )
 
 @router.post("/refresh")
 def refresh_news(

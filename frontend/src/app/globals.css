@@ -1827,3 +1827,136 @@ a {
   color: #67e8f9;
   font-weight: 600;
 }
+
+.event-refresh-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 15px;
+  border: 1px solid rgba(103, 232, 249, 0.25);
+  border-radius: 9px;
+  background: rgba(34, 211, 238, 0.08);
+  color: #67e8f9;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.event-refresh-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.event-spin {
+  animation: event-spin 1s linear infinite;
+}
+
+@keyframes event-spin {
+  to { transform: rotate(360deg); }
+}
+
+.event-source-preview {
+  display: block;
+  margin-top: 7px;
+  color: #8294aa;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.event-date-range {
+  display: grid;
+  gap: 12px;
+  margin: 20px 0;
+  padding: 15px;
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.35);
+}
+
+.event-date-range div {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.event-date-range svg {
+  flex-shrink: 0;
+  color: #67e8f9;
+}
+
+.event-article-item {
+  display: grid;
+  gap: 9px;
+}
+
+.event-article-source {
+  color: #67e8f9;
+  font-size: 11px;
+}
+
+.event-article-item strong {
+  color: #e2e8f0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.event-article-item p {
+  color: #94a3b8;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.event-article-item a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  color: #67e8f9;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.event-article-item a:hover {
+  text-decoration: underline;
+}
+
+.event-status {
+  display: flex;
+  min-height: 220px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #94a3b8;
+}
+
+.event-error {
+  display: flex;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid rgba(248, 113, 113, 0.25);
+  border-radius: 12px;
+  color: #fca5a5;
+}
+
+.event-error p {
+  margin: 7px 0;
+  font-size: 13px;
+}
+
+.event-error button {
+  color: #67e8f9;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+@media (max-width: 700px) {
+  .event-refresh-button {
+    padding: 9px 11px;
+  }
+
+  .event-date-range {
+    padding: 12px;
+  }
+}

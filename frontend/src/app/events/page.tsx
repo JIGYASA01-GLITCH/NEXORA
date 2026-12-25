@@ -1,5 +1,5 @@
-﻿import IntelligenceWorkspace from "@/components/IntelligenceWorkspace";
+﻿import EventIntelligence from "@/components/EventIntelligence";
 
 export default function EventsPage() {
-  return <IntelligenceWorkspace page="events" />;
+  return <EventIntelligence />;
 }
