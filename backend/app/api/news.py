@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.services.event_service import get_event_clusters
 from app.core.config import settings
+from app.services.signal_service import get_live_signals
 from app.core.database import get_db
 from app.schemas.news_article import (
     NewsArticleCreate,
@@ -87,6 +88,16 @@ def list_event_clusters(
         limit=limit,
         category=category,
     )
+@router.get("/signals")
+def list_live_signals(
+    limit: int = Query(default=20, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    return get_live_signals(
+        db=db,
+        limit=limit,
+    )
+
 
 @router.post("/refresh")
 def refresh_news(

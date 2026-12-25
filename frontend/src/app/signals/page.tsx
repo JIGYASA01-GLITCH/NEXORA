@@ -1,5 +1,6 @@
-﻿import IntelligenceWorkspace from "@/components/IntelligenceWorkspace";
+﻿
+import SignalIntelligence from "@/components/SignalIntelligence";
 
 export default function SignalsPage() {
-  return <IntelligenceWorkspace page="signals" />;
+  return <SignalIntelligence />;
 }
