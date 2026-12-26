@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     news_refresh_token: str = ""
 
     gemini_api_key: str = ""
+    gemini_model: str = "gemini-2.5-flash"
     newsmind_api_base_url: str = ""
 
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"

@@ -1,11 +1,14 @@
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.api.news import router as news_router
+from app.api.research import router as research_router
 from app.core.config import settings
 from app.core.database import engine
-from app.api.news import router as news_router
+
 
 app = FastAPI(
     title=settings.app_name,
@@ -13,17 +16,21 @@ app = FastAPI(
     description="AI-Powered News Intelligence & Research Platform",
 )
 
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:3000",
+        "https://nexora-three-inky.vercel.app",
     ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+
 app.include_router(news_router, prefix="/api/v1")
+app.include_router(research_router, prefix="/api/v1")
 
 
 @app.get("/")

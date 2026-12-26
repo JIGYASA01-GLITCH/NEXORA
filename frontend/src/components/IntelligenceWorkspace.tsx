@@ -1,16 +1,16 @@
 
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import {
   Activity, ArrowUpRight, ArrowDownRight, Search,
   Clock3, Globe2, Radio, Layers3, BrainCircuit,
   Network, TrendingUp, ShieldCheck, Sparkles,
-  Send, ChevronRight,  Settings2, RefreshCw, AlertTriangle
+  Send, ChevronRight, Settings2, RefreshCw, AlertTriangle
 } from "lucide-react";
 import {
-ResponsiveContainer, AreaChart, Area, XAxis, YAxis,
-Tooltip, CartesianGrid
+  ResponsiveContainer, AreaChart, Area, XAxis, YAxis,
+  Tooltip, CartesianGrid
 } from "recharts";
 
 type PageType =
@@ -20,6 +20,27 @@ type PageType =
   | "knowledge-graph"
   | "trends"
   | "settings";
+
+const RESEARCH_API_URL =
+  "https://nexora-lvnd.onrender.com/api/v1/research/ask";
+
+type ResearchSource = {
+  reference: string;
+  article_id: string;
+  title: string;
+  source_name: string;
+  url: string;
+  published_at: string | null;
+  relevance_score: number;
+};
+
+type ResearchResult = {
+  status: "success" | "insufficient_evidence";
+  query: string;
+  answer: string;
+  sources: ResearchSource[];
+  source_count: number;
+};
 
 const signals = [
   { id: 1, title: "AI Infrastructure Expansion", category: "Technology", score: 94, change: "+28.4%", sources: 28, level: "High", description: "Growing coverage around AI compute infrastructure, data centers and accelerator demand." },
@@ -84,8 +105,13 @@ export default function IntelligenceWorkspace({ page }: { page: PageType }) {
   const [category, setCategory] = useState("All");
   const [selectedEvent, setSelectedEvent] = useState(1);
   const [selectedNode, setSelectedNode] = useState("ai");
+
   const [researchQuery, setResearchQuery] = useState("");
-  const [researchSubmitted, setResearchSubmitted] = useState("");
+  const [researchResult, setResearchResult] =
+    useState<ResearchResult | null>(null);
+  const [researchLoading, setResearchLoading] = useState(false);
+  const [researchError, setResearchError] = useState("");
+
   const [settings, setSettings] = useState(initialSettings);
   const [timeframe, setTimeframe] = useState("7 days");
 
@@ -103,6 +129,61 @@ export default function IntelligenceWorkspace({ page }: { page: PageType }) {
 
   const selected = eventItems.find((item) => item.id === selectedEvent) ?? eventItems[0];
   const activeNode = graphNodes.find((node) => node.id === selectedNode) ?? graphNodes[0];
+
+  const handleResearchSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    const cleanedQuery = researchQuery.trim();
+
+    if (cleanedQuery.length < 5 || researchLoading) {
+      return;
+    }
+
+    setResearchLoading(true);
+    setResearchError("");
+    setResearchResult(null);
+
+    try {
+      const response = await fetch(RESEARCH_API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          query: cleanedQuery,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          typeof data.detail === "string"
+            ? data.detail
+            : "Research request failed. Please try again."
+        );
+      }
+
+      if (
+        !data ||
+        !["success", "insufficient_evidence"].includes(data.status) ||
+        typeof data.answer !== "string" ||
+        !Array.isArray(data.sources)
+      ) {
+        throw new Error("The research service returned an invalid response.");
+      }
+
+      setResearchResult(data as ResearchResult);
+    } catch (error) {
+      setResearchError(
+        error instanceof Error
+          ? error.message
+          : "Unable to connect to the research service."
+      );
+    } finally {
+      setResearchLoading(false);
+    }
+  };
 
   const heading: Record<PageType, { eyebrow: string; title: string; description: string }> = {
     signals: { eyebrow: "REAL-TIME MONITORING", title: "Live Signals", description: "Explore emerging topics, unusual activity and changes in information momentum." },
@@ -192,22 +273,138 @@ export default function IntelligenceWorkspace({ page }: { page: PageType }) {
         <>
           <div className="research-intro">
             <div className="research-intro-icon"><BrainCircuit size={24} /></div>
-            <div><h2>Start an intelligence investigation</h2><p>Enter a question to preview a structured research report experience.</p></div>
-          </div>
-          <form className="research-input-panel" onSubmit={(e) => { e.preventDefault(); if (researchQuery.trim()) setResearchSubmitted(researchQuery.trim()); }}>
-            <label htmlFor="research-question">RESEARCH QUESTION</label>
-            <textarea id="research-question" value={researchQuery} onChange={(e) => setResearchQuery(e.target.value)} placeholder="Example: What are the major developments shaping global AI infrastructure?" rows={4} />
-            <div className="research-input-footer"><span><ShieldCheck size={14} /> Demo mode · No live AI analysis</span><button type="submit" disabled={!researchQuery.trim()}><Send size={15} /> Generate preview</button></div>
-          </form>
-          {researchSubmitted ? (
-            <div className="intelligence-panel research-report">
-              <div className="intelligence-panel-heading"><div><span className="intelligence-eyebrow">RESEARCH PREVIEW</span><h2>{researchSubmitted}</h2></div><span className="research-preview-tag">ILLUSTRATIVE</span></div>
-              <div className="research-report-section"><h3><Sparkles size={17} /> Investigation overview</h3><p>This is a sample report layout. A production research pipeline would retrieve relevant articles, compare independent sources, extract evidence and generate a grounded synthesis.</p></div>
-              <div className="research-report-grid"><div><h3>Key dimensions</h3><ul><li>Recent developments and timeline</li><li>Key organizations and stakeholders</li><li>Industry and policy implications</li></ul></div><div><h3>Evidence checklist</h3><ul><li>Retrieve multiple independent sources</li><li>Validate citations against source text</li><li>Identify conflicting perspectives</li></ul></div></div>
-              <div className="research-note"><AlertTriangle size={16} /> No factual findings or citations have been generated. Connect the backend research pipeline to enable real analysis.</div>
+            <div>
+              <h2>Start an intelligence investigation</h2>
+              <p>Ask a question and generate an evidence-grounded research report from NEXORA's news database.</p>
             </div>
-          ) : (
-            <div className="research-suggestions"><span>EXAMPLE QUESTIONS</span>{["How is AI infrastructure evolving?", "What factors are shaping semiconductor supply chains?", "How are central banks responding to inflation?"].map((q) => <button key={q} onClick={() => setResearchQuery(q)}>{q}<ChevronRight size={15} /></button>)}</div>
+          </div>
+
+          <form className="research-input-panel" onSubmit={handleResearchSubmit}>
+            <label htmlFor="research-question">RESEARCH QUESTION</label>
+            <textarea
+              id="research-question"
+              value={researchQuery}
+              onChange={(e) => setResearchQuery(e.target.value)}
+              placeholder="Example: What are the major developments shaping global AI infrastructure?"
+              rows={4}
+              maxLength={1000}
+              disabled={researchLoading}
+            />
+
+            <div className="research-input-footer">
+              <span><ShieldCheck size={14} /> Evidence-grounded AI research</span>
+              <button
+                type="submit"
+                disabled={!researchQuery.trim() || researchQuery.trim().length < 5 || researchLoading}
+              >
+                {researchLoading ? (
+                  <>
+                    <RefreshCw size={15} className="research-spinner" />
+                    Investigating...
+                  </>
+                ) : (
+                  <>
+                    <Send size={15} />
+                    Generate research
+                  </>
+                )}
+              </button>
+            </div>
+          </form>
+
+          {researchError && (
+            <div className="research-note research-error">
+              <AlertTriangle size={16} />
+              <span>{researchError}</span>
+            </div>
+          )}
+
+          {researchLoading && (
+            <div className="intelligence-panel research-report">
+              <div className="research-loading">
+                <RefreshCw size={22} className="research-spinner" />
+                <div>
+                  <h3>Investigating your question</h3>
+                  <p>Retrieving relevant articles and generating an evidence-grounded report. This may take a few moments.</p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {researchResult && !researchLoading && (
+            <div className="intelligence-panel research-report">
+              <div className="intelligence-panel-heading">
+                <div>
+                  <span className="intelligence-eyebrow">AI RESEARCH REPORT</span>
+                  <h2>{researchResult.query}</h2>
+                </div>
+                <span className="research-preview-tag">
+                  {researchResult.status === "success" ? "GENERATED" : "LIMITED EVIDENCE"}
+                </span>
+              </div>
+
+              {researchResult.status === "success" ? (
+                <>
+                  <div className="research-report-section">
+                    <h3><Sparkles size={17} /> Research findings</h3>
+                    <div className="research-answer">{researchResult.answer}</div>
+                  </div>
+
+                  <div className="research-report-section">
+                    <h3><Globe2 size={17} /> Retrieved evidence</h3>
+                    <p>{researchResult.source_count} relevant articles retrieved from the NEXORA database.</p>
+
+                    <div className="research-sources">
+                      {researchResult.sources.map((source) => (
+                        <div className="research-source" key={source.article_id}>
+                          <div className="research-source-heading">
+                            <span>{source.reference}</span>
+                            <span>{source.source_name}</span>
+                          </div>
+                          <h4>{source.title}</h4>
+                          <div className="research-source-meta">
+                            <span>
+                              {source.published_at
+                                ? new Date(source.published_at).toLocaleDateString("en-IN")
+                                : "Publication date unavailable"}
+                            </span>
+                            <span>Relevance: {source.relevance_score}</span>
+                          </div>
+                          <a href={source.url} target="_blank" rel="noopener noreferrer">
+                            Read original article <ArrowUpRight size={14} />
+                          </a>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="research-note">
+                    <ShieldCheck size={16} />
+                    Reports are generated using retrieved database articles. Verify important claims against the original sources.
+                  </div>
+                </>
+              ) : (
+                <div className="research-note">
+                  <AlertTriangle size={16} />
+                  {researchResult.answer}
+                </div>
+              )}
+            </div>
+          )}
+
+          {!researchResult && !researchLoading && !researchError && (
+            <div className="research-suggestions">
+              <span>EXAMPLE QUESTIONS</span>
+              {[
+                "How is AI infrastructure evolving?",
+                "What factors are shaping semiconductor supply chains?",
+                "How are central banks responding to inflation?",
+              ].map((q) => (
+                <button key={q} type="button" onClick={() => setResearchQuery(q)}>
+                  {q}<ChevronRight size={15} />
+                </button>
+              ))}
+            </div>
           )}
         </>
       )}
@@ -268,7 +465,7 @@ export default function IntelligenceWorkspace({ page }: { page: PageType }) {
           <button className="settings-reset" onClick={() => setSettings(initialSettings)}><RefreshCw size={15} /> Reset preview preferences</button>
         </>
       )}
-      <div className="intelligence-footer"><span>NEXORA INTELLIGENCE PLATFORM</span><span>Illustrative frontend preview · Not live intelligence data</span></div>
+      <div className="intelligence-footer"><span>NEXORA INTELLIGENCE PLATFORM</span><span>Research API connected · Other intelligence panels may use sample data</span></div>
     </div>
   );
 }

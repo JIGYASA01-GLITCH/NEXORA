@@ -2206,3 +2206,83 @@ a {
     align-items: flex-start;
   }
 }
+
+.research-answer {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.85;
+  font-size: 14px;
+  color: var(--text-secondary, inherit);
+}
+
+.research-spinner {
+  animation: research-spin 1s linear infinite;
+}
+
+@keyframes research-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.research-loading {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 24px;
+}
+
+.research-loading h3 {
+  margin: 0 0 8px;
+}
+
+.research-loading p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.research-sources {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.research-source {
+  padding: 16px;
+  border: 1px solid var(--border, rgba(128,128,128,.2));
+  border-radius: 12px;
+}
+
+.research-source-heading,
+.research-source-meta {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.research-source-heading span:first-child {
+  font-weight: 700;
+}
+
+.research-source h4 {
+  margin: 12px 0;
+  line-height: 1.5;
+}
+
+.research-source-meta {
+  opacity: .7;
+}
+
+.research-source a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  text-decoration: none;
+}
+
+.research-error {
+  border-color: #dc6464;
+}
