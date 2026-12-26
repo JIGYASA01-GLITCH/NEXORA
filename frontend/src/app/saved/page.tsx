@@ -1,76 +1,64 @@
 
 "use client";
 
-import { useMemo, useState } from "react";
-import { Search, BookmarkCheck, BookmarkX } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  Search,
+  BookmarkCheck,
+  BookmarkX,
+  ExternalLink,
+} from "lucide-react";
 import { useBookmarks } from "@/context/BookmarkContext";
 
-const articles = [
-  {
-    id: 1,
-    category: "AI & ML",
-    title: "The next phase of AI is moving beyond chatbots",
-    description:
-      "AI research is increasingly focused on autonomous systems, reasoning capabilities and agents that can complete multi-step tasks.",
-    source: "NEXORA DEMO",
-    time: "2 hours ago",
-    relevance: 96,
-  },
-  {
-    id: 2,
-    category: "Technology",
-    title: "The global semiconductor race enters a new chapter",
-    description:
-      "Chip manufacturing, advanced computing infrastructure and supply-chain resilience remain central themes in technology.",
-    source: "NEXORA DEMO",
-    time: "4 hours ago",
-    relevance: 91,
-  },
-  {
-    id: 3,
-    category: "Business",
-    title: "How AI adoption is changing enterprise operations",
-    description:
-      "Organizations are exploring automation, intelligent workflows and new approaches to enterprise productivity.",
-    source: "NEXORA DEMO",
-    time: "5 hours ago",
-    relevance: 88,
-  },
-  {
-    id: 4,
-    category: "Finance",
-    title: "Global markets watch changing economic signals",
-    description:
-      "Investors continue to monitor inflation, interest-rate expectations and global economic indicators.",
-    source: "NEXORA DEMO",
-    time: "7 hours ago",
-    relevance: 85,
-  },
-  {
-    id: 5,
-    category: "AI & ML",
-    title: "Open-source models are expanding AI development",
-    description:
-      "Open model ecosystems are creating new opportunities for experimentation, deployment and research.",
-    source: "NEXORA DEMO",
-    time: "9 hours ago",
-    relevance: 83,
-  },
-  {
-    id: 6,
-    category: "World",
-    title: "Technology policy becomes a global priority",
-    description:
-      "Governments are examining digital infrastructure, data governance and the wider impact of emerging technologies.",
-    source: "NEXORA DEMO",
-    time: "12 hours ago",
-    relevance: 79,
-  },
-];
+type Article = {
+  id: string;
+  title: string;
+  url: string;
+  source_name: string | null;
+  description: string | null;
+  category: string | null;
+  published_at: string | null;
+};
+
+const API_URL = "https://nexora-lvnd.onrender.com/api/v1/news";
 
 export default function SavedPage() {
   const [search, setSearch] = useState("");
+  const [articles, setArticles] = useState<Article[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
   const { savedIds, toggleSaved } = useBookmarks();
+
+  useEffect(() => {
+    const fetchArticles = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const response = await fetch(API_URL, { cache: "no-store" });
+
+        if (!response.ok) {
+          throw new Error(`API request failed (${response.status})`);
+        }
+
+        const payload = await response.json();
+
+        const data = Array.isArray(payload)
+          ? payload
+          : payload.items ?? payload.value ?? [];
+
+        setArticles(data);
+      } catch (err) {
+        console.error("Saved articles fetch error:", err);
+        setError("Unable to load your saved stories. Please try again.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchArticles();
+  }, []);
 
   const savedArticles = useMemo(() => {
     const query = search.toLowerCase().trim();
@@ -81,12 +69,27 @@ export default function SavedPage() {
       const matchesSearch =
         !query ||
         article.title.toLowerCase().includes(query) ||
-        article.description.toLowerCase().includes(query) ||
-        article.category.toLowerCase().includes(query);
+        (article.description || "").toLowerCase().includes(query) ||
+        (article.category || "").toLowerCase().includes(query) ||
+        (article.source_name || "").toLowerCase().includes(query);
 
       return isSaved && matchesSearch;
     });
-  }, [savedIds, search]);
+  }, [articles, savedIds, search]);
+
+  const formatDate = (date: string | null) => {
+    if (!date) return "Date unavailable";
+
+    const parsed = new Date(date);
+
+    if (Number.isNaN(parsed.getTime())) return "Date unavailable";
+
+    return parsed.toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  };
 
   return (
     <main className="discover-content">
@@ -140,13 +143,21 @@ export default function SavedPage() {
           </div>
         </div>
 
-        {savedArticles.length > 0 ? (
+        {loading ? (
+          <div className="discover-empty">
+            Loading your saved intelligence...
+          </div>
+        ) : error ? (
+          <div className="discover-empty">
+            {error}
+          </div>
+        ) : savedArticles.length > 0 ? (
           <div className="discover-grid">
             {savedArticles.map((article) => (
               <article className="discover-card" key={article.id}>
                 <div className="discover-card-top">
                   <span className="discover-tag">
-                    {article.category}
+                    {article.category || "Uncategorized"}
                   </span>
 
                   <button
@@ -162,19 +173,25 @@ export default function SavedPage() {
                 <h3>{article.title}</h3>
 
                 <p className="discover-card-description">
-                  {article.description}
+                  {article.description || "No description available for this story."}
                 </p>
 
                 <div className="discover-card-footer">
                   <span className="discover-source">
-                    {article.source}
+                    {article.source_name || "Unknown source"}
                   </span>
 
-                  <span>{article.time}</span>
+                  <span>{formatDate(article.published_at)}</span>
 
-                  <span className="discover-relevance">
-                    {article.relevance}% match
-                  </span>
+                  <a
+                    href={article.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Read original article"
+                    title="Read original article"
+                  >
+                    <ExternalLink size={15} />
+                  </a>
                 </div>
               </article>
             ))}
@@ -192,14 +209,14 @@ export default function SavedPage() {
             <p>
               {savedIds.length === 0
                 ? "Visit Discover and bookmark stories to build your personal intelligence library."
-                : "Try another search keyword to find a saved story."}
+                : "Try another search keyword or check whether the saved story is still available in the news feed."}
             </p>
           </div>
         )}
       </section>
 
       <div className="discover-demo-note">
-        NEXORA PREVIEW · ILLUSTRATIVE DATA · NOT LIVE NEWS
+        NEXORA · PERSONAL NEWS LIBRARY
       </div>
     </main>
   );
