@@ -9,9 +9,9 @@ import {
 } from "react";
 
 type BookmarkContextType = {
-  savedIds: number[];
-  toggleSaved: (id: number) => void;
-  isSaved: (id: number) => boolean;
+  savedIds: string[];
+  toggleSaved: (id: string) => void;
+  isSaved: (id: string) => boolean;
 };
 
 const BookmarkContext = createContext<BookmarkContextType | undefined>(
@@ -19,9 +19,9 @@ const BookmarkContext = createContext<BookmarkContextType | undefined>(
 );
 
 export function BookmarkProvider({ children }: { children: ReactNode }) {
-  const [savedIds, setSavedIds] = useState<number[]>([]);
+  const [savedIds, setSavedIds] = useState<string[]>([]);
 
-  const toggleSaved = (id: number) => {
+  const toggleSaved = (id: string) => {
     setSavedIds((previous) =>
       previous.includes(id)
         ? previous.filter((item) => item !== id)
@@ -29,7 +29,7 @@ export function BookmarkProvider({ children }: { children: ReactNode }) {
     );
   };
 
-  const isSaved = (id: number) => savedIds.includes(id);
+  const isSaved = (id: string) => savedIds.includes(id);
 
   return (
     <BookmarkContext.Provider value={{ savedIds, toggleSaved, isSaved }}>
