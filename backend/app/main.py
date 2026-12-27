@@ -1,11 +1,11 @@
-
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
-
+from app.api.trends import router as trends_router
 from app.api.news import router as news_router
 from app.api.research import router as research_router
+from app.api.knowledge_graph import router as knowledge_graph_router
 from app.core.config import settings
 from app.core.database import engine
 
@@ -31,7 +31,8 @@ app.add_middleware(
 
 app.include_router(news_router, prefix="/api/v1")
 app.include_router(research_router, prefix="/api/v1")
-
+app.include_router(knowledge_graph_router, prefix="/api/v1")
+app.include_router(trends_router, prefix="/api/v1")
 
 @app.get("/")
 async def root():
