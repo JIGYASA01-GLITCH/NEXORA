@@ -8,35 +8,34 @@ import {
   BookmarkX,
   ExternalLink,
 } from "lucide-react";
-import { useBookmarks } from "@/context/BookmarkContext";
-
-type Article = {
-  id: string;
-  title: string;
-  url: string;
-  source_name: string | null;
-  description: string | null;
-  category: string | null;
-  published_at: string | null;
-};
+import {
+  useBookmarks,
+  type SavedArticle,
+} from "@/context/BookmarkContext";
 
 const API_URL = "https://nexora-lvnd.onrender.com/api/v1/news";
 
 export default function SavedPage() {
   const [search, setSearch] = useState("");
-  const [articles, setArticles] = useState<Article[]>([]);
+  const [articles, setArticles] = useState<SavedArticle[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const { savedIds, toggleSaved } = useBookmarks();
+  const {
+    savedIds,
+    savedArticles,
+    toggleSaved,
+    isHydrated,
+  } = useBookmarks();
 
   useEffect(() => {
     const fetchArticles = async () => {
       try {
-        setLoading(true);
         setError("");
 
-        const response = await fetch(API_URL, { cache: "no-store" });
+        const response = await fetch(API_URL, {
+          cache: "no-store",
+        });
 
         if (!response.ok) {
           throw new Error(`API request failed (${response.status})`);
@@ -51,7 +50,7 @@ export default function SavedPage() {
         setArticles(data);
       } catch (err) {
         console.error("Saved articles fetch error:", err);
-        setError("Unable to load your saved stories. Please try again.");
+        setError("Live feed unavailable. Showing locally saved stories.");
       } finally {
         setLoading(false);
       }
@@ -60,22 +59,36 @@ export default function SavedPage() {
     fetchArticles();
   }, []);
 
-  const savedArticles = useMemo(() => {
+  // Merge locally stored articles with the latest API articles.
+  const savedCollection = useMemo(() => {
+    const articleMap = new Map<string, SavedArticle>();
+
+    savedArticles.forEach((article) => {
+      articleMap.set(article.id, article);
+    });
+
+    articles.forEach((article) => {
+      articleMap.set(article.id, article);
+    });
+
+    return savedIds
+      .map((id) => articleMap.get(id))
+      .filter((article): article is SavedArticle => Boolean(article));
+  }, [savedIds, savedArticles, articles]);
+
+  const filteredArticles = useMemo(() => {
     const query = search.toLowerCase().trim();
 
-    return articles.filter((article) => {
-      const isSaved = savedIds.includes(article.id);
-
-      const matchesSearch =
+    return savedCollection.filter((article) => {
+      return (
         !query ||
         article.title.toLowerCase().includes(query) ||
         (article.description || "").toLowerCase().includes(query) ||
         (article.category || "").toLowerCase().includes(query) ||
-        (article.source_name || "").toLowerCase().includes(query);
-
-      return isSaved && matchesSearch;
+        (article.source_name || "").toLowerCase().includes(query)
+      );
     });
-  }, [articles, savedIds, search]);
+  }, [savedCollection, search]);
 
   const formatDate = (date: string | null) => {
     if (!date) return "Date unavailable";
@@ -143,59 +156,62 @@ export default function SavedPage() {
           </div>
         </div>
 
-        {loading ? (
+        {!isHydrated || loading ? (
           <div className="discover-empty">
             Loading your saved intelligence...
           </div>
-        ) : error ? (
-          <div className="discover-empty">
-            {error}
-          </div>
-        ) : savedArticles.length > 0 ? (
-          <div className="discover-grid">
-            {savedArticles.map((article) => (
-              <article className="discover-card" key={article.id}>
-                <div className="discover-card-top">
-                  <span className="discover-tag">
-                    {article.category || "Uncategorized"}
-                  </span>
+        ) : filteredArticles.length > 0 ? (
+          <>
+            {error && (
+              <div className="discover-demo-note">{error}</div>
+            )}
 
-                  <button
-                    className="discover-save saved"
-                    onClick={() => toggleSaved(article.id)}
-                    aria-label="Remove from saved stories"
-                    title="Remove bookmark"
-                  >
-                    <BookmarkX size={16} />
-                  </button>
-                </div>
+            <div className="discover-grid">
+              {filteredArticles.map((article) => (
+                <article className="discover-card" key={article.id}>
+                  <div className="discover-card-top">
+                    <span className="discover-tag">
+                      {article.category || "Uncategorized"}
+                    </span>
 
-                <h3>{article.title}</h3>
+                    <button
+                      className="discover-save saved"
+                      onClick={() => toggleSaved(article.id)}
+                      aria-label="Remove from saved stories"
+                      title="Remove bookmark"
+                    >
+                      <BookmarkX size={16} />
+                    </button>
+                  </div>
 
-                <p className="discover-card-description">
-                  {article.description || "No description available for this story."}
-                </p>
+                  <h3>{article.title}</h3>
 
-                <div className="discover-card-footer">
-                  <span className="discover-source">
-                    {article.source_name || "Unknown source"}
-                  </span>
+                  <p className="discover-card-description">
+                    {article.description ||
+                      "No description available for this story."}
+                  </p>
 
-                  <span>{formatDate(article.published_at)}</span>
+                  <div className="discover-card-footer">
+                    <span className="discover-source">
+                      {article.source_name || "Unknown source"}
+                    </span>
 
-                  <a
-                    href={article.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Read original article"
-                    title="Read original article"
-                  >
-                    <ExternalLink size={15} />
-                  </a>
-                </div>
-              </article>
-            ))}
-          </div>
+                    <span>{formatDate(article.published_at)}</span>
+
+                    <a
+                      href={article.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Read original article"
+                      title="Read original article"
+                    >
+                      <ExternalLink size={15} />
+                    </a>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </>
         ) : (
           <div className="discover-empty">
             <BookmarkCheck size={28} />
@@ -209,8 +225,10 @@ export default function SavedPage() {
             <p>
               {savedIds.length === 0
                 ? "Visit Discover and bookmark stories to build your personal intelligence library."
-                : "Try another search keyword or check whether the saved story is still available in the news feed."}
+                : "Try another search keyword or check your saved collection."}
             </p>
+
+            {error && <p>{error}</p>}
           </div>
         )}
       </section>

@@ -2286,3 +2286,361 @@ a {
 .research-error {
   border-color: #dc6464;
 }
+
+/* ===== NEXORA KNOWLEDGE GRAPH UI FIX ===== */
+
+.graph-layout {
+  grid-template-columns: minmax(0, 1.65fr) minmax(260px, 0.85fr);
+  align-items: start;
+}
+
+.graph-panel,
+.graph-inspector {
+  min-width: 0;
+}
+
+.graph-canvas {
+  width: 100%;
+  min-height: 390px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.graph-canvas svg {
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  max-width: 680px;
+  overflow: visible;
+}
+
+.graph-node text {
+  font-size: 9px;
+  font-weight: 500;
+  fill: #c1d0e2;
+  paint-order: stroke;
+  stroke: #0e1726;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.graph-node:hover .graph-node-circle {
+  fill: #1b4259;
+  stroke: #35d6e8;
+  stroke-width: 2.5;
+}
+
+.graph-node:focus-visible .graph-node-circle {
+  stroke: #ffffff;
+  stroke-width: 3;
+}
+
+.graph-edge {
+  stroke: #34516b;
+  opacity: 0.42;
+}
+
+.graph-edge-active {
+  stroke: #35d6e8;
+  opacity: 0.9;
+}
+
+.graph-inspector {
+  gap: 4px;
+}
+
+.graph-inspector .entity-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  margin: 8px 0;
+}
+
+.graph-inspector .entity-chips button,
+.graph-inspector .entity-chips span {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 11px;
+  border: 1px solid #29445c;
+  border-radius: 7px;
+  background: #14263a;
+  color: #c8d9e9;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.graph-inspector .entity-chips button {
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.graph-inspector .entity-chips button:hover {
+  background: #1a3b50;
+  border-color: #35d6e8;
+  color: #ffffff;
+}
+
+.graph-evidence-list {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.graph-evidence-item {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #20364c;
+  border-radius: 8px;
+  background: #101d2d;
+  text-decoration: none;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.graph-evidence-item:hover {
+  border-color: #35aebe;
+  background: #14263a;
+}
+
+.graph-evidence-item strong {
+  color: #dce8f5;
+  font-size: 11px;
+  line-height: 1.65;
+  font-weight: 600;
+}
+
+.graph-evidence-item span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #829bb5;
+  font-size: 10px;
+}
+
+.graph-evidence-list > p {
+  color: #8294aa;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+@media (max-width: 720px) {
+  .graph-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .graph-canvas {
+    min-height: 320px;
+    overflow-x: auto;
+    justify-content: flex-start;
+  }
+
+  .graph-canvas svg {
+    min-width: 520px;
+  }
+
+  .graph-inspector {
+    width: 100%;
+  }
+}
+
+/* ===== END KNOWLEDGE GRAPH UI FIX ===== */
+
+/* Persistent news preferences */
+
+.preferences-page {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 34px 30px 60px;
+  color: var(--foreground);
+}
+
+.preferences-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 30px;
+}
+
+.preferences-icon {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: 1px solid rgba(53, 214, 232, 0.2);
+  border-radius: 13px;
+  color: #35d6e8;
+  background: rgba(53, 214, 232, 0.08);
+}
+
+.preferences-eyebrow {
+  color: #35d6e8;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.preferences-header h1 {
+  margin: 6px 0;
+  font-size: 27px;
+  font-weight: 650;
+}
+
+.preferences-header p,
+.preferences-card-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.preferences-card,
+.preferences-note {
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: var(--card);
+  padding: 24px;
+  margin-bottom: 18px;
+}
+
+.preferences-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.preferences-card-heading h2,
+.preferences-note h3 {
+  margin: 0 0 7px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.preferences-count {
+  white-space: nowrap;
+  color: #35d6e8;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.preferences-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 11px;
+}
+
+.preferences-topic {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 10px 14px;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.preferences-topic:hover {
+  border-color: rgba(53, 214, 232, 0.55);
+}
+
+.preferences-topic.selected {
+  border-color: rgba(53, 214, 232, 0.55);
+  background: rgba(53, 214, 232, 0.1);
+  color: #35d6e8;
+}
+
+.preferences-status {
+  margin-top: 23px;
+  padding: 13px 15px;
+  border-radius: 9px;
+  background: rgba(53, 214, 232, 0.055);
+}
+
+.preferences-status p,
+.preferences-note p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.preferences-status strong {
+  color: var(--foreground);
+}
+
+.preferences-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 17px;
+  border-top: 1px solid var(--border);
+}
+
+.preferences-actions span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.preferences-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 11px;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.preferences-actions button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.preferences-note h3 {
+  margin-bottom: 10px;
+}
+
+.preferences-note p + p {
+  margin-top: 9px;
+}
+
+.preferences-loading {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .preferences-page {
+    padding: 24px 16px 45px;
+  }
+
+  .preferences-card,
+  .preferences-note {
+    padding: 18px;
+  }
+
+  .preferences-card-heading,
+  .preferences-actions {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

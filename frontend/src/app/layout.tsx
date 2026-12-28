@@ -1,9 +1,10 @@
-
 import type { Metadata } from "next";
 import { Geist, Geist_Mono as GeistMono } from "next/font/google";
 import "./globals.css";
 import WorkspaceShell from "@/components/WorkspaceShell";
 import { BookmarkProvider } from "@/context/BookmarkContext";
+import { UserPreferencesProvider } from "@/context/UserPreferencesContext";
+
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
@@ -28,11 +29,12 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
       <body>
-  <BookmarkProvider>
-    <WorkspaceShell>{children}</WorkspaceShell>
-  </BookmarkProvider>
-</body>
+        <BookmarkProvider>
+          <UserPreferencesProvider>
+            <WorkspaceShell>{children}</WorkspaceShell>
+          </UserPreferencesProvider>
+        </BookmarkProvider>
+      </body>
     </html>
   );
 }
-

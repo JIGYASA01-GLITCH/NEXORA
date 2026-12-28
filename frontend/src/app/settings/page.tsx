@@ -1,5 +1,5 @@
-﻿import IntelligenceWorkspace from "@/components/IntelligenceWorkspace";
+﻿import PreferencesPanel from "@/components/PreferencesPanel";
 
 export default function SettingsPage() {
-  return <IntelligenceWorkspace page="settings" />;
+  return <PreferencesPanel />;
 }

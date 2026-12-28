@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -10,6 +9,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { useBookmarks } from "@/context/BookmarkContext";
+import { useUserPreferences } from "@/context/UserPreferencesContext";
 
 type Article = {
   id: string;
@@ -19,6 +19,7 @@ type Article = {
   description: string | null;
   category: string | null;
   published_at: string | null;
+  relevance_score?: number;
 };
 
 const API_URL = "https://nexora-lvnd.onrender.com/api/v1/news";
@@ -33,12 +34,17 @@ export default function DiscoverPage() {
 
   const { savedIds, toggleSaved } = useBookmarks();
 
+  const { preferredCategories, isPreferencesHydrated } =
+    useUserPreferences();
+
   const fetchArticles = async () => {
     try {
       setLoading(true);
       setError("");
 
-      const response = await fetch(API_URL, { cache: "no-store" });
+      const response = await fetch(API_URL, {
+        cache: "no-store",
+      });
 
       if (!response.ok) {
         throw new Error(`API request failed (${response.status})`);
@@ -46,7 +52,7 @@ export default function DiscoverPage() {
 
       const payload = await response.json();
 
-      const data = Array.isArray(payload)
+      const data: Article[] = Array.isArray(payload)
         ? payload
         : payload.items ?? payload.value ?? [];
 
@@ -103,18 +109,50 @@ export default function DiscoverPage() {
         ? new Date(b.published_at).getTime()
         : 0;
 
+      if (
+        sort === "for-you" &&
+        isPreferencesHydrated &&
+        preferredCategories.length > 0
+      ) {
+        const preferredA = preferredCategories.includes(
+          (a.category || "").trim()
+        );
+
+        const preferredB = preferredCategories.includes(
+          (b.category || "").trim()
+        );
+
+        if (preferredA !== preferredB) {
+          return preferredA ? -1 : 1;
+        }
+
+        // Within preferred and non-preferred groups,
+        // retain latest-first ordering.
+        return dateB - dateA;
+      }
+
+      // Latest and Oldest always remain chronological.
       return sort === "oldest" ? dateA - dateB : dateB - dateA;
     });
 
     return result;
-  }, [articles, category, search, sort]);
+  }, [
+    articles,
+    category,
+    search,
+    sort,
+    preferredCategories,
+    isPreferencesHydrated,
+  ]);
 
   const formatDate = (date: string | null) => {
     if (!date) return "Date unavailable";
 
     const parsed = new Date(date);
 
-    if (Number.isNaN(parsed.getTime())) return "Date unavailable";
+    if (Number.isNaN(parsed.getTime())) {
+      return "Date unavailable";
+    }
 
     return parsed.toLocaleDateString("en-IN", {
       day: "numeric",
@@ -134,12 +172,15 @@ export default function DiscoverPage() {
           <h1>Discover Intelligence</h1>
 
           <p>
-            Explore important developments across the global information landscape.
+            Explore important developments across the global information
+            landscape.
           </p>
         </div>
 
         <div className="discover-count">
-          {loading ? "LOADING STORIES..." : `${filteredArticles.length} STORIES FOUND`}
+          {loading
+            ? "LOADING STORIES..."
+            : `${filteredArticles.length} STORIES FOUND`}
         </div>
       </section>
 
@@ -201,6 +242,7 @@ export default function DiscoverPage() {
             onChange={(event) => setSort(event.target.value)}
             aria-label="Sort stories"
           >
+            <option value="for-you">For you</option>
             <option value="latest">Latest first</option>
             <option value="oldest">Oldest first</option>
           </select>
@@ -215,6 +257,7 @@ export default function DiscoverPage() {
             <div className="discover-empty">
               {error}
               <br />
+
               <button
                 className="discover-filter-button"
                 onClick={fetchArticles}
@@ -228,7 +271,10 @@ export default function DiscoverPage() {
               const isSaved = savedIds.includes(article.id);
 
               return (
-                <article className="discover-card" key={article.id}>
+                <article
+                  className="discover-card"
+                  key={article.id}
+                >
                   <div className="discover-card-top">
                     <span className="discover-tag">
                       {article.category || "Uncategorized"}
@@ -238,7 +284,9 @@ export default function DiscoverPage() {
                       className={`discover-save ${
                         isSaved ? "saved" : ""
                       }`}
-                      onClick={() => toggleSaved(article.id)}
+                      onClick={() =>
+                        toggleSaved(article.id, article)
+                      }
                       aria-label={
                         isSaved ? "Remove bookmark" : "Save story"
                       }
@@ -255,7 +303,8 @@ export default function DiscoverPage() {
                   <h3>{article.title}</h3>
 
                   <p className="discover-card-description">
-                    {article.description || "No description available for this story."}
+                    {article.description ||
+                      "No description available for this story."}
                   </p>
 
                   <div className="discover-card-footer">
@@ -263,7 +312,9 @@ export default function DiscoverPage() {
                       {article.source_name || "Unknown source"}
                     </span>
 
-                    <span>{formatDate(article.published_at)}</span>
+                    <span>
+                      {formatDate(article.published_at)}
+                    </span>
 
                     <a
                       href={article.url}
@@ -287,7 +338,7 @@ export default function DiscoverPage() {
       </section>
 
       <div className="discover-demo-note">
-        NEXORA · LIVE RSS NEWS · DATABASE CONNECTED
+        NEXORA | LIVE RSS NEWS | DATABASE CONNECTED
       </div>
     </main>
   );
