@@ -1,4 +1,4 @@
-
+﻿
 "use client";
 
 import { useState, type ReactNode } from "react";
@@ -18,6 +18,7 @@ import {
   Network,
   Radio,
   Search,
+  Settings,
   TrendingUp,
   X,
 } from "lucide-react";
@@ -44,6 +45,7 @@ const navigation = [
     label: "PERSONAL LIBRARY",
     items: [
       { name: "Saved Stories", href: "/saved", icon: Bookmark },
+      { name: "Settings", href: "/settings", icon: Settings },
     ],
   },
 ];
@@ -53,9 +55,6 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  if (pathname === "/dashboard") {
-    return <>{children}</>;
-  }
 
   const active =
     navigation.flatMap((group) => group.items)
@@ -142,3 +141,4 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
     </main>
   );
 }
+

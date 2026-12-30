@@ -1,365 +1,731 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
 import {
+  Activity,
+  ArrowUpRight,
+  Bell,
+  BrainCircuit,
+  ChevronDown,
+  ChevronRight,
+  Command,
+  Compass,
+  Globe2,
+  Layers3,
+  Network,
   Search,
-  Bookmark,
-  BookmarkCheck,
-  SlidersHorizontal,
-  ExternalLink,
+  ShieldCheck,
+  Sparkles,
   TrendingUp,
+  Zap,
+  Menu,
+  Clock3,
+  Radio,
 } from "lucide-react";
-import { useBookmarks } from "@/context/BookmarkContext";
-import { useUserPreferences } from "@/context/UserPreferencesContext";
 
-type Article = {
-  id: string;
-  title: string;
-  url: string;
-  source_name: string | null;
-  description: string | null;
-  category: string | null;
-  published_at: string | null;
-  relevance_score?: number;
+import {
+  Area,
+  AreaChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+} from "recharts";
+
+import { useEffect, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+
+type DashboardStats = {
+  total_articles: number;
+  unique_sources: number;
+  category_distribution: {
+    category: string;
+    count: number;
+  }[];
+  source_distribution: {
+    source: string;
+    count: number;
+  }[];
+  latest_published_at: string | null;
+  latest_fetched_at: string | null;
 };
 
-const API_URL = "https://nexora-lvnd.onrender.com/api/v1/news";
+const STATS_API =
+  "https://nexora-lvnd.onrender.com/api/v1/news/stats";
 
-export default function DiscoverPage() {
-  const [articles, setArticles] = useState<Article[]>([]);
-  const [category, setCategory] = useState("All Topics");
-  const [search, setSearch] = useState("");
-  const [sort, setSort] = useState("relevance");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+function formatTimestamp(value: string | null) {
+  if (!value) return "Unavailable";
 
-  const { savedIds, toggleSaved } = useBookmarks();
+  const date = new Date(value);
 
-  const { preferredCategories, isPreferencesHydrated } =
-    useUserPreferences();
+  if (Number.isNaN(date.getTime())) return "Unavailable";
 
-  const fetchArticles = async () => {
-    try {
-      setLoading(true);
-      setError("");
+  return date.toLocaleString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
 
-      const response = await fetch(
-        `${API_URL}?limit=100&sort=relevance`,
-        { cache: "no-store" }
-      );
 
-      if (!response.ok) {
-        throw new Error(`API request failed (${response.status})`);
-      }
+export default function DashboardPage() {
+  const router = useRouter();
 
-      const payload = await response.json();
+  const [query, setQuery] = useState("");
 
-      const data: Article[] = Array.isArray(payload)
-        ? payload
-        : payload.items ?? payload.value ?? [];
-
-      setArticles(data);
-    } catch (err) {
-      console.error("NEXORA news fetch error:", err);
-      setError("Unable to load live news. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [statsLoading, setStatsLoading] = useState(true);
+  const [statsError, setStatsError] = useState("");
 
   useEffect(() => {
-    fetchArticles();
-  }, []);
+    let cancelled = false;
 
-  const categories = useMemo(() => {
-    const available = Array.from(
-      new Set(
-        articles
-          .map((article) => article.category)
-          .filter((item): item is string => Boolean(item))
-      )
-    );
+    const fetchStats = async () => {
+      try {
+        setStatsLoading(true);
+        setStatsError("");
 
-    return ["All Topics", ...available.sort()];
-  }, [articles]);
+        const response = await fetch(STATS_API, {
+          cache: "no-store",
+        });
 
-  const filteredArticles = useMemo(() => {
-    let result = articles.filter((article) => {
-      const articleCategory = article.category || "Uncategorized";
-
-      const matchesCategory =
-        category === "All Topics" || articleCategory === category;
-
-      const query = search.toLowerCase().trim();
-
-      const matchesSearch =
-        !query ||
-        article.title.toLowerCase().includes(query) ||
-        (article.description || "").toLowerCase().includes(query) ||
-        articleCategory.toLowerCase().includes(query) ||
-        (article.source_name || "").toLowerCase().includes(query);
-
-      return matchesCategory && matchesSearch;
-    });
-
-    result = [...result].sort((a, b) => {
-      if (sort === "relevance") {
-        // Preferred topics get priority in relevance mode.
-        if (
-          isPreferencesHydrated &&
-          preferredCategories.length > 0
-        ) {
-          const preferredA = preferredCategories.includes(
-            (a.category || "").trim()
-          );
-
-          const preferredB = preferredCategories.includes(
-            (b.category || "").trim()
-          );
-
-          if (preferredA !== preferredB) {
-            return preferredA ? -1 : 1;
-          }
+        if (!response.ok) {
+          throw new Error(`Stats API failed (${response.status})`);
         }
 
-        // Preserve the existing relevance score and date ranking.
-        return (
-          (b.relevance_score ?? 0) -
-            (a.relevance_score ?? 0) ||
-          new Date(b.published_at || 0).getTime() -
-            new Date(a.published_at || 0).getTime()
-        );
+        const data: DashboardStats = await response.json();
+
+        if (!cancelled) {
+          setStats(data);
+        }
+      } catch (error) {
+        console.error("NEXORA dashboard stats error:", error);
+
+        if (!cancelled) {
+          setStatsError("Unable to load live statistics");
+        }
+      } finally {
+        if (!cancelled) {
+          setStatsLoading(false);
+        }
       }
+    };
 
-      const dateA = a.published_at
-        ? new Date(a.published_at).getTime()
-        : 0;
+    fetchStats();
 
-      const dateB = b.published_at
-        ? new Date(b.published_at).getTime()
-        : 0;
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
-      // Latest and Oldest remain strictly chronological.
-      return sort === "oldest" ? dateA - dateB : dateB - dateA;
-    });
+  const startResearch = () => {
+    const trimmedQuery = query.trim();
 
-    return result;
-  }, [
-    articles,
-    category,
-    search,
-    sort,
-    preferredCategories,
-    isPreferencesHydrated,
-  ]);
-
-  const formatDate = (date: string | null) => {
-    if (!date) return "Date unavailable";
-
-    const parsed = new Date(date);
-
-    if (Number.isNaN(parsed.getTime())) {
-      return "Date unavailable";
+    if (trimmedQuery) {
+      router.push(`/research?q=${encodeURIComponent(trimmedQuery)}`);
+    } else {
+      router.push("/research");
     }
-
-    return parsed.toLocaleDateString("en-IN", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    });
   };
 
+  const categoryChartData =
+    stats?.category_distribution?.map((item) => ({
+      category: item.category || "Uncategorized",
+      count: item.count,
+    })) ?? [];
+
+  const topCategories = [...categoryChartData]
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 4);
+
+  const totalArticles = stats?.total_articles ?? 0;
+
+  const getPercentage = (count: number) => {
+    if (!totalArticles) return 0;
+
+    return Math.round((count / totalArticles) * 100);
+  };
+
+  const latestIngestion = formatTimestamp(
+    stats?.latest_fetched_at ?? null
+  );
+
   return (
-    <main className="discover-content">
-      <section className="discover-heading">
-        <div>
-          <div className="discover-eyebrow">
-            INTELLIGENCE DISCOVERY / 01
-          </div>
+    <>
+              <div className="dashboard-content">
+          {/* PAGE HEADING */}
 
-          <h1>Discover Intelligence</h1>
+          <div className="page-heading">
+            <div>
+              <div className="eyebrow">
+                <span className="eyebrow-line" />
+                INTELLIGENCE OVERVIEW
+              </div>
 
-          <p>
-            Explore important developments across the global information
-            landscape, ranked by NEXORA's relevance engine.
-          </p>
-        </div>
+              <h1>
+                Command <span>Center.</span>
+              </h1>
 
-        <div className="discover-count">
-          {loading
-            ? "LOADING STORIES..."
-            : `${filteredArticles.length} STORIES FOUND`}
-        </div>
-      </section>
-
-      <section className="discover-toolbar">
-        <div className="discover-search">
-          <Search size={17} />
-
-          <input
-            type="text"
-            placeholder="Search topics, stories or keywords..."
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </div>
-
-        <button
-          className="discover-filter-button"
-          onClick={() => {
-            setCategory("All Topics");
-            setSearch("");
-            setSort("relevance");
-          }}
-        >
-          <SlidersHorizontal
-            size={14}
-            style={{ marginRight: 7, verticalAlign: "middle" }}
-          />
-          Reset filters
-        </button>
-      </section>
-
-      <section className="discover-categories">
-        {categories.map((item) => (
-          <button
-            key={item}
-            className={`discover-category ${
-              category === item ? "active" : ""
-            }`}
-            onClick={() => setCategory(item)}
-          >
-            {item}
-          </button>
-        ))}
-      </section>
-
-      <section>
-        <div className="discover-section-heading">
-          <div>
-            <div className="discover-section-label">
-              LIVE NEWS INTELLIGENCE
+              <p>
+                Your global intelligence landscape, organized into
+                actionable insights.
+              </p>
             </div>
 
-            <h2>Explore Stories</h2>
+            <button
+              className="research-button"
+              onClick={() => router.push("/research")}
+            >
+              <Sparkles size={16} />
+              Start AI Research
+              <ArrowUpRight size={15} />
+            </button>
           </div>
 
-          <select
-            className="discover-sort"
-            value={sort}
-            onChange={(event) => setSort(event.target.value)}
-            aria-label="Sort stories"
-          >
-            <option value="relevance">Most relevant</option>
-            <option value="latest">Latest first</option>
-            <option value="oldest">Oldest first</option>
-          </select>
-        </div>
+          {/* STATUS STRIP */}
 
-        <div className="discover-grid">
-          {loading ? (
-            <div className="discover-empty">
-              Loading live intelligence from NEXORA...
+          <div className="date-strip">
+            <Clock3 size={13} />
+
+            LIVE DATABASE
+
+            <span />
+
+            {statsLoading
+              ? "FETCHING STATISTICS"
+              : statsError
+                ? "STATISTICS UNAVAILABLE"
+                : "DATABASE CONNECTED"}
+
+            <span />
+
+            LAST INGESTION: {latestIngestion}
+          </div>
+
+          {/* METRICS */}
+
+          <section className="metrics-grid">
+            <Metric
+              icon={<Globe2 />}
+              label="Stories Monitored"
+              value={
+                statsLoading
+                  ? "..."
+                  : stats
+                    ? stats.total_articles.toLocaleString("en-IN")
+                    : "—"
+              }
+              note="Articles in database"
+            />
+
+            <Metric
+              icon={<Layers3 />}
+              label="News Sources"
+              value={
+                statsLoading
+                  ? "..."
+                  : stats
+                    ? stats.unique_sources.toLocaleString("en-IN")
+                    : "—"
+              }
+              note="Unique publishing sources"
+            />
+
+            <Metric
+              icon={<Zap />}
+              label="News Categories"
+              value={
+                statsLoading
+                  ? "..."
+                  : stats
+                    ? stats.category_distribution.length.toString()
+                    : "—"
+              }
+              note="Categories represented"
+            />
+
+            <Metric
+              icon={<ShieldCheck />}
+              label="Latest Ingestion"
+              value={
+                statsLoading
+                  ? "..."
+                  : stats
+                    ? latestIngestion
+                    : "—"
+              }
+              note="Last database fetch"
+              compact
+            />
+          </section>
+
+          {/* PRIMARY GRID */}
+
+          <section className="primary-grid">
+            {/* CATEGORY DISTRIBUTION */}
+
+            <div className="panel activity-panel">
+              <div className="panel-heading">
+                <div>
+                  <div className="panel-kicker">
+                    DATABASE ANALYTICS
+                  </div>
+
+                  <h2>Article Distribution</h2>
+                </div>
+
+                <span className="live-tag">
+                  <i />
+                  LIVE DATA
+                </span>
+              </div>
+
+              <div className="activity-summary">
+                <strong>
+                  {statsLoading
+                    ? "..."
+                    : totalArticles.toLocaleString("en-IN")}
+                </strong>
+
+                <span className="muted">
+                  total articles indexed
+                </span>
+              </div>
+
+              <div className="chart-wrap">
+                {statsLoading ? (
+                  <div className="discover-empty">
+                    Loading category analytics...
+                  </div>
+                ) : categoryChartData.length > 0 ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={categoryChartData}>
+                      <defs>
+                        <linearGradient
+                          id="activityGradient"
+                          x1="0"
+                          y1="0"
+                          x2="0"
+                          y2="1"
+                        >
+                          <stop
+                            offset="0%"
+                            stopColor="#29d8ed"
+                            stopOpacity={0.27}
+                          />
+
+                          <stop
+                            offset="100%"
+                            stopColor="#29d8ed"
+                            stopOpacity={0}
+                          />
+                        </linearGradient>
+                      </defs>
+
+                      <XAxis
+                        dataKey="category"
+                        tick={{
+                          fill: "#68778d",
+                          fontSize: 10,
+                        }}
+                        axisLine={false}
+                        tickLine={false}
+                      />
+
+                      <Tooltip
+                        contentStyle={{
+                          background: "#101b2b",
+                          border: "1px solid #263a51",
+                          borderRadius: 9,
+                          color: "#fff",
+                        }}
+                        formatter={(value) => [
+                          value,
+                          "Articles",
+                        ]}
+                      />
+
+                      <Area
+                        type="monotone"
+                        dataKey="count"
+                        stroke="#35d6e8"
+                        strokeWidth={2}
+                        fill="url(#activityGradient)"
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="discover-empty">
+                    {statsError ||
+                      "No category distribution data available yet."}
+                  </div>
+                )}
+              </div>
+
+              <div className="chart-footer">
+                <span>
+                  <i className="legend-dot" />
+                  Articles per category
+                </span>
+
+                <span>Source: NEXORA database</span>
+              </div>
             </div>
-          ) : error ? (
-            <div className="discover-empty">
-              {error}
-              <br />
+
+            {/* CATEGORY COVERAGE */}
+
+            <div className="panel signal-panel">
+              <div className="panel-heading">
+                <div>
+                  <div className="panel-kicker">
+                    CONTENT DISTRIBUTION
+                  </div>
+
+                  <h2>Category Coverage</h2>
+                </div>
+
+                <span className="live-tag">
+                  <i />
+                  LIVE
+                </span>
+              </div>
+
+              {statsLoading ? (
+                <div className="discover-empty">
+                  Loading category data...
+                </div>
+              ) : topCategories.length > 0 ? (
+                <>
+                  <div className="signal-highlight">
+                    <div className="signal-icon">
+                      <BrainCircuit size={20} />
+                    </div>
+
+                    <div>
+                      <div className="signal-type">
+                        TOP CATEGORY
+                      </div>
+
+                      <h3>{topCategories[0].category}</h3>
+
+                      <p>
+                        {topCategories[0].count.toLocaleString("en-IN")}{" "}
+                        articles indexed
+                      </p>
+                    </div>
+
+                    <div className="signal-score">
+                      {getPercentage(topCategories[0].count)}
+                      <small>%</small>
+                    </div>
+                  </div>
+
+                  <div className="signal-list">
+                    {topCategories.slice(1).map((category) => (
+                      <Signal
+                        key={category.category}
+                        label={category.category}
+                        value={category.count.toLocaleString("en-IN")}
+                        width={`${getPercentage(category.count)}%`}
+                      />
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <div className="discover-empty">
+                  {statsError ||
+                    "Category information is not available yet."}
+                </div>
+              )}
 
               <button
-                className="discover-filter-button"
-                onClick={fetchArticles}
-                style={{ marginTop: 14 }}
+                className="text-action"
+                onClick={() => router.push("/trends")}
               >
-                Retry
+                Explore trend analysis
+                <ArrowUpRight size={14} />
               </button>
             </div>
-          ) : filteredArticles.length > 0 ? (
-            filteredArticles.map((article) => {
-              const isSaved = savedIds.includes(article.id);
-              const score = article.relevance_score;
+          </section>
 
-              return (
-                <article
-                  className="discover-card"
-                  key={article.id}
+          {/* SECONDARY GRID */}
+
+          <section className="secondary-grid">
+            {/* TRENDING TOPICS */}
+
+            <div className="panel topics-panel">
+              <div className="panel-heading">
+                <div>
+                  <div className="panel-kicker">
+                    DATABASE BREAKDOWN
+                  </div>
+
+                  <h2>Top Categories</h2>
+                </div>
+
+                <button
+                  className="subtle-action"
+                  onClick={() => router.push("/trends")}
                 >
-                  <div className="discover-card-top">
-                    <span className="discover-tag">
-                      {article.category || "Uncategorized"}
-                    </span>
+                  View analysis
+                  <ArrowUpRight size={14} />
+                </button>
+              </div>
 
-                    <button
-                      className={`discover-save ${
-                        isSaved ? "saved" : ""
-                      }`}
-                      onClick={() =>
-                        toggleSaved(article.id, article)
-                      }
-                      aria-label={
-                        isSaved ? "Remove bookmark" : "Save story"
-                      }
-                      aria-pressed={isSaved}
-                    >
-                      {isSaved ? (
-                        <BookmarkCheck size={16} />
-                      ) : (
-                        <Bookmark size={16} />
-                      )}
-                    </button>
+              <div className="topic-table">
+                <div className="table-header">
+                  <span>CATEGORY</span>
+                  <span>ARTICLES</span>
+                  <span>SHARE</span>
+                </div>
+
+                {statsLoading ? (
+                  <div className="discover-empty">
+                    Loading category data...
                   </div>
+                ) : topCategories.length > 0 ? (
+                  topCategories.map((category, index) => {
+                    const colors = [
+                      "cyan",
+                      "violet",
+                      "blue",
+                      "green",
+                    ];
 
-                  <h3>{article.title}</h3>
+                    return (
+                      <div
+                        className="topic-row"
+                        key={category.category}
+                      >
+                        <div className="topic-name">
+                          <span
+                            className={`topic-dot ${
+                              colors[index % colors.length]
+                            }`}
+                          />
 
-                  <p className="discover-card-description">
-                    {article.description ||
-                      "No description available for this story."}
-                  </p>
+                          <div>
+                            <strong>{category.category}</strong>
+                            <small>NEWS CATEGORY</small>
+                          </div>
+                        </div>
 
-                  <div className="discover-card-footer">
-                    <span className="discover-source">
-                      {article.source_name || "Unknown source"}
-                    </span>
+                        <div className="momentum">
+                          <div>
+                            <i
+                              style={{
+                                width: `${getPercentage(
+                                  category.count
+                                )}%`,
+                              }}
+                            />
+                          </div>
 
-                    <span>
-                      {formatDate(article.published_at)}
-                    </span>
+                          <small>
+                            {category.count.toLocaleString("en-IN")}
+                          </small>
+                        </div>
 
-                    <a
-                      href={article.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="Read original article"
-                      title="Read original article"
-                    >
-                      <ExternalLink size={15} />
-                    </a>
+                        <div className="topic-change">
+                          {getPercentage(category.count)}%
+                        </div>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div className="discover-empty">
+                    {statsError ||
+                      "No category data available yet."}
                   </div>
-
-                  {typeof score === "number" && (
-                    <div className="discover-relevance">
-                      <span>
-                        <TrendingUp size={13} />
-                        Relevance
-                      </span>
-
-                      <strong>{score}/100</strong>
-                    </div>
-                  )}
-                </article>
-              );
-            })
-          ) : (
-            <div className="discover-empty">
-              No stories match your search. Try another keyword or category.
+                )}
+              </div>
             </div>
-          )}
-        </div>
-      </section>
 
-      <div className="discover-demo-note">
-        NEXORA | LIVE RSS NEWS | DATABASE CONNECTED
+            {/* RESEARCH ASSISTANT */}
+
+            <div className="panel research-panel">
+              <div className="research-orb">
+                <BrainCircuit size={24} />
+              </div>
+
+              <div className="panel-kicker">
+                YOUR AI RESEARCH ASSISTANT
+              </div>
+
+              <h2>
+                Go beyond
+                <br />
+                the headlines.
+              </h2>
+
+              <p>
+                Connect developments, compare evidence, and
+                investigate complex questions with grounded
+                AI research.
+              </p>
+
+              <div className="research-input">
+                <Search size={16} />
+
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      startResearch();
+                    }
+                  }}
+                  placeholder="Ask an intelligence question..."
+                />
+
+                <button
+                  aria-label="Start research"
+                  onClick={startResearch}
+                >
+                  <ArrowUpRight size={17} />
+                </button>
+              </div>
+
+              <div className="research-foot">
+                <span>
+                  <ShieldCheck size={13} />
+                  Evidence-oriented
+                </span>
+
+                <span>
+                  <Sparkles size={13} />
+                  Multi-agent ready
+                </span>
+              </div>
+            </div>
+          </section>
+
+          {/* EVENT INTELLIGENCE */}
+
+          <section className="panel events-panel">
+            <div className="panel-heading">
+              <div>
+                <div className="panel-kicker">
+                  INTELLIGENCE DEVELOPMENT
+                </div>
+
+                <h2>Event Intelligence</h2>
+              </div>
+
+              <button
+                className="subtle-action"
+                onClick={() => router.push("/events")}
+              >
+                Explore events
+                <ArrowUpRight size={14} />
+              </button>
+            </div>
+
+            <div className="event-list">
+              <div className="discover-empty">
+                <div className="signal-icon">
+                  <Layers3 size={20} />
+                </div>
+
+                <h3>Event clustering is in development</h3>
+
+                <p>
+                  NEXORA currently retrieves and indexes news articles.
+                  Cross-source event clustering and timeline generation
+                  will appear here once implemented.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* FOOTER */}
+
+          <footer className="dashboard-footer">
+            <div>
+              <span className="footer-brand">NEXORA</span>
+              INTELLIGENCE PLATFORM
+            </div>
+
+            <div>
+              BUILDING CLARITY FROM COMPLEXITY
+              <span>✳</span>
+            </div>
+
+            <div>
+              LIVE DATABASE METRICS · EVENT INTELLIGENCE IN DEVELOPMENT
+            </div>
+          </footer>
       </div>
-    </main>
+    </>
+  );
+}
+
+// ---------------------------------------------
+// METRIC CARD COMPONENT
+// ---------------------------------------------
+
+function Metric({
+  icon,
+  label,
+  value,
+  note,
+  compact = false,
+}: {
+  icon: ReactNode;
+  label: string;
+  value: string;
+  note: string;
+  compact?: boolean;
+}) {
+  return (
+    <div className="metric-card">
+      <div className="metric-top">
+        <div className="metric-icon">{icon}</div>
+
+        <span className="metric-period">LIVE</span>
+      </div>
+
+      <div className="metric-label">{label}</div>
+
+      <div className="metric-bottom">
+        <strong
+          className={compact ? "metric-value-compact" : ""}
+          style={
+            compact
+              ? { fontSize: "15px" }
+              : undefined
+          }
+        >
+          {value}
+        </strong>
+      </div>
+
+      <div className="metric-note">{note}</div>
+    </div>
+  );
+}
+
+// ---------------------------------------------
+// SIGNAL COMPONENT
+// ---------------------------------------------
+
+function Signal({
+  label,
+  value,
+  width,
+}: {
+  label: string;
+  value: string;
+  width: string;
+}) {
+  return (
+    <div className="signal-row">
+      <span>{label}</span>
+
+      <div className="signal-track">
+        <i style={{ width }} />
+      </div>
+
+      <strong>{value}</strong>
+    </div>
   );
 }
