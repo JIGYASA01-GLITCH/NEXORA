@@ -3663,3 +3663,337 @@ a {
   }
 }
 
+
+/* =========================================
+   NEXORA — UNIFIED EDITORIAL THEME
+   Warm ivory workspace / deep navy chrome
+   ========================================= */
+
+:root {
+  --bg: #f3f0e9;
+  --surface: #faf8f3;
+  --surface-2: #eeeae1;
+  --surface-3: #e9e4d9;
+  --border: #ded8cd;
+  --text: #292d27;
+  --muted: #77766b;
+  --cyan: #36aaa5;
+  --violet: #a65339;
+  --green: #71816a;
+  --red: #a65339;
+}
+
+/* Keep the application chrome dark */
+html,
+body,
+.nexora-shell {
+  background: #f3f0e9;
+  color: #292d27;
+}
+
+.sidebar {
+  background: #0b1724 !important;
+  border-color: #203147 !important;
+}
+
+.topbar {
+  background: rgba(11, 23, 36, .96) !important;
+  border-color: #203147 !important;
+}
+
+.topbar,
+.topbar * {
+  color: #dce7f5;
+}
+
+/* Shared workspace canvas */
+.main-area {
+  background: #f3f0e9 !important;
+  color: #292d27;
+}
+
+.intelligence-page,
+.signal-workspace,
+.preferences-page {
+  background: #f3f0e9 !important;
+  color: #292d27 !important;
+}
+
+/* Page headings */
+.intelligence-heading h1,
+.preferences-header h1 {
+  color: #292d27 !important;
+}
+
+.intelligence-heading p,
+.preferences-header p {
+  color: #77766b !important;
+}
+
+.intelligence-eyebrow,
+.preferences-eyebrow {
+  color: #a65339 !important;
+}
+
+/* Metrics and shared panels */
+.intelligence-metric,
+.intelligence-panel,
+.settings-section,
+.signal-card,
+.graph-inspector,
+.preferences-card,
+.preferences-note {
+  background: #faf8f3 !important;
+  color: #292d27 !important;
+  border: 1px solid #ded8cd !important;
+  box-shadow: 0 4px 16px rgba(49, 42, 30, .035);
+}
+
+.intelligence-panel-heading h2,
+.settings-section-heading h2,
+.signal-card > strong,
+.graph-inspector h2,
+.graph-inspector h3,
+.preferences-card-heading h2,
+.preferences-note h3 {
+  color: #292d27 !important;
+}
+
+.intelligence-panel-heading p,
+.settings-section-heading p,
+.intelligence-metric small,
+.intelligence-footnote {
+  color: #77766b !important;
+}
+
+/* Toolbars and filters */
+.intelligence-search,
+.intelligence-select {
+  background: #faf8f3 !important;
+  color: #292d27 !important;
+  border-color: #ded8cd !important;
+}
+
+.intelligence-search input {
+  background: transparent !important;
+  color: #292d27 !important;
+}
+
+.intelligence-search input::placeholder {
+  color: #a19a8e !important;
+}
+
+/* Signals */
+.signal-row,
+.signal-card-meta,
+.signal-meta,
+.signal-main > p,
+.signal-score span,
+.signal-period-info,
+.signal-description,
+.signal-detail-stats span,
+.signal-momentum small {
+  color: #77766b !important;
+  border-color: #e3ddd2 !important;
+}
+
+.signal-title-row h3,
+.signal-detail-stats strong,
+.signal-momentum strong,
+.signal-score strong {
+  color: #292d27 !important;
+}
+
+.signal-icon,
+.signal-momentum-icon,
+.graph-inspector-icon {
+  color: #a65339 !important;
+  background: #f2e6dd !important;
+}
+
+.signal-track,
+.signal-score-track,
+.signal-large-track {
+  background: #e5e0d6 !important;
+}
+
+.signal-track > span,
+.signal-score-track span,
+.signal-large-track span {
+  background: #36aaa5 !important;
+}
+
+/* Events */
+.events-workspace,
+.events-panel {
+  color: #292d27;
+}
+
+.event-row {
+  color: #41433c !important;
+  border-color: #e3ddd2 !important;
+}
+
+/* Knowledge graph */
+.graph-panel,
+.graph-inspector {
+  background: #faf8f3 !important;
+  border-color: #ded8cd !important;
+}
+
+.graph-edge {
+  stroke: #b7b1a5 !important;
+}
+
+.graph-node-circle {
+  fill: #e9e4d9 !important;
+  stroke: #36aaa5 !important;
+}
+
+.graph-node text {
+  fill: #343830 !important;
+}
+
+.graph-legend,
+.graph-inspector p,
+.graph-evidence-list > p {
+  color: #77766b !important;
+}
+
+.graph-inspector-divider {
+  border-color: #ded8cd !important;
+}
+
+.graph-inspector .entity-chips button,
+.graph-inspector .entity-chips span,
+.graph-evidence-item {
+  background: #f3f0e9 !important;
+  color: #41433c !important;
+  border-color: #ded8cd !important;
+}
+
+.graph-evidence-item strong {
+  color: #292d27 !important;
+}
+
+.graph-evidence-item span {
+  color: #77766b !important;
+}
+
+/* Trends */
+.trend-panel {
+  background: #faf8f3 !important;
+  border-color: #ded8cd !important;
+}
+
+.trend-legend,
+.trend-insights p span {
+  color: #77766b !important;
+}
+
+.trend-insights h2,
+.trend-insights p strong,
+.trend-insights b {
+  color: #292d27 !important;
+}
+
+.trend-insights > div {
+  border-color: #e3ddd2 !important;
+}
+
+.trend-insights > div > svg {
+  color: #36aaa5 !important;
+}
+
+/* Settings */
+.settings-options,
+.settings-info-grid,
+.settings-option {
+  border-color: #ded8cd !important;
+}
+
+.settings-option strong,
+.settings-info-grid strong {
+  color: #292d27 !important;
+}
+
+.settings-option p,
+.settings-info-grid span {
+  color: #77766b !important;
+}
+
+.settings-switch {
+  background: #d8d2c7 !important;
+}
+
+.settings-switch span {
+  background: #faf8f3 !important;
+}
+
+.settings-reset {
+  color: #77766b !important;
+  border-color: #ded8cd !important;
+}
+
+.settings-reset:hover {
+  color: #a65339 !important;
+  border-color: #a65339 !important;
+}
+
+/* Preferences */
+.preferences-count,
+.preferences-status,
+.preferences-actions span {
+  color: #77766b !important;
+}
+
+.preferences-topic {
+  background: #f3f0e9 !important;
+  color: #41433c !important;
+  border-color: #ded8cd !important;
+}
+
+.preferences-topic:hover {
+  color: #a65339 !important;
+  border-color: #c9a18e !important;
+}
+
+.preferences-actions button {
+  background: #a65339 !important;
+  color: #fffaf3 !important;
+  border-color: #a65339 !important;
+}
+
+.preferences-actions button:disabled {
+  opacity: .5;
+}
+
+/* Shared footers and separators */
+.intelligence-footer {
+  color: #999286 !important;
+  border-color: #ded8cd !important;
+}
+
+/* Research controls and secondary elements */
+.research-input-panel textarea,
+.research-input input {
+  background: #f3f0e9 !important;
+  color: #292d27 !important;
+  border-color: #ded8cd !important;
+}
+
+.research-suggestions button {
+  background: #f3f0e9 !important;
+  color: #41433c !important;
+  border-color: #ded8cd !important;
+}
+
+.research-suggestions button:hover {
+  border-color: #a65339 !important;
+}
+
+.research-input-footer button {
+  background: #a65339 !important;
+  color: #fffaf3 !important;
+}
+
