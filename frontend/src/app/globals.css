@@ -4250,3 +4250,157 @@ body,
   }
 }
 
+
+/* ==========================================
+   NEXORA — GLOBAL IVORY THEME CONSISTENCY
+   Sidebar + Topbar
+========================================== */
+
+.sidebar,
+.topbar {
+  background: #F3F0E9 !important;
+  color: #292D27 !important;
+  border-color: #DED9CE !important;
+  box-shadow: none !important;
+}
+
+/* BRAND */
+
+.brand-name {
+  color: #292D27 !important;
+}
+
+.brand-subtitle {
+  color: #858176 !important;
+}
+
+.brand-mark {
+  background: #E8E4DA !important;
+  color: #A65339 !important;
+  border-color: #D8CFC0 !important;
+}
+
+/* WORKSPACE */
+
+.workspace-switch,
+.workspace-switch:hover {
+  background: #FFFFFF !important;
+  border-color: #DED9CE !important;
+}
+
+.workspace-copy strong {
+  color: #292D27 !important;
+}
+
+.workspace-copy span {
+  color: #77766E !important;
+}
+
+.workspace-icon {
+  background: #E5EFEB !important;
+  color: #36AAA5 !important;
+}
+
+/* SIDEBAR NAVIGATION */
+
+.nav-label {
+  color: #938A7C !important;
+}
+
+.nav-item {
+  color: #686A63 !important;
+  background: transparent !important;
+  border-color: transparent !important;
+}
+
+.nav-item svg {
+  color: #777A72 !important;
+}
+
+.nav-item:hover {
+  color: #292D27 !important;
+  background: #EAE6DD !important;
+  border-color: #DED9CE !important;
+}
+
+.nav-item:hover svg {
+  color: #A65339 !important;
+}
+
+.nav-item.nav-active {
+  color: #A65339 !important;
+  background: #EFE3D9 !important;
+  border-color: #E2C9BA !important;
+  box-shadow: none !important;
+}
+
+.nav-item.nav-active svg,
+.nav-item.nav-active::before {
+  color: #A65339 !important;
+  background: #A65339 !important;
+}
+
+/* STATUS + PROFILE */
+
+.system-status {
+  color: #77766E !important;
+  border-color: #DED9CE !important;
+}
+
+.profile,
+.profile:hover {
+  background: #FFFFFF !important;
+  border-color: #DED9CE !important;
+}
+
+.profile-copy strong {
+  color: #292D27 !important;
+}
+
+.profile-copy span {
+  color: #77766E !important;
+}
+
+.avatar {
+  background: #E8E4DA !important;
+  color: #A65339 !important;
+  border-color: #DED9CE !important;
+}
+
+/* TOPBAR */
+
+.topbar {
+  background: #F3F0E9 !important;
+  border-bottom: 1px solid #DED9CE !important;
+}
+
+.breadcrumb {
+  color: #77766E !important;
+}
+
+.breadcrumb strong {
+  color: #292D27 !important;
+}
+
+.topbar .icon-button {
+  color: #555A53 !important;
+  background: #FFFFFF !important;
+  border: 1px solid #DED9CE !important;
+}
+
+.topbar .icon-button:hover {
+  color: #A65339 !important;
+  background: #EFE3D9 !important;
+  border-color: #D8B8A7 !important;
+}
+
+.system-pill {
+  color: #626A60 !important;
+  background: #EAEDE5 !important;
+  border: 1px solid #D9DED2 !important;
+}
+
+.system-pill .status-dot {
+  background: #36AAA5 !important;
+}
+
